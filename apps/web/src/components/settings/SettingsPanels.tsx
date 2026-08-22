@@ -33,6 +33,7 @@ import {
   MIN_SIDEBAR_AUTO_SETTLE_AFTER_DAYS,
   MIN_TERMINAL_FONT_SIZE,
 } from "@t3tools/contracts/settings";
+import { MAX_AUTHOR_NAME_LENGTH } from "@t3tools/shared/authorName";
 import { resolveServerBackgroundActivitySettings } from "@t3tools/shared/backgroundActivitySettings";
 import { createModelSelection } from "@t3tools/shared/model";
 import * as Duration from "effect/Duration";
@@ -1792,6 +1793,31 @@ export function GeneralSettingsPanel() {
   return (
     <SettingsPageContainer>
       <SettingsSection title="General">
+        <SettingsRow
+          {...searchableSetting("author-name")}
+          description="Prefixes your messages with this name, so an agent in a thread you share with someone can tell who wrote what. Stored on this device only — leave it empty when you work alone."
+          resetAction={
+            settings.authorName !== DEFAULT_UNIFIED_SETTINGS.authorName ? (
+              <SettingResetButton
+                label="your name"
+                onClick={() => updateSettings({ authorName: DEFAULT_UNIFIED_SETTINGS.authorName })}
+              />
+            ) : null
+          }
+          control={
+            <Input
+              aria-label="Your name"
+              autoCapitalize="off"
+              autoComplete="off"
+              className="w-full sm:w-48"
+              maxLength={MAX_AUTHOR_NAME_LENGTH}
+              placeholder="Not set"
+              value={settings.authorName}
+              onChange={(event) => updateSettings({ authorName: event.target.value })}
+            />
+          }
+        />
+
         <SettingsRow
           {...searchableSetting("project-grouping")}
           description="Combine matching repositories across environments."

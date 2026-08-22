@@ -42,6 +42,7 @@ import {
   createModelSelection,
   resolvePromptInjectedEffort,
 } from "@t3tools/shared/model";
+import { applyAuthorNamePrefix } from "@t3tools/shared/authorName";
 import { CHAT_LIST_ANCHOR_OFFSET } from "@t3tools/shared/chatList";
 import { projectScriptCwd, projectScriptRuntimeEnv } from "@t3tools/shared/projectScripts";
 import { truncate } from "@t3tools/shared/String";
@@ -498,10 +499,16 @@ function formatOutgoingPrompt(params: {
   models: ReadonlyArray<ServerProvider["models"][number]>;
   effort: string | null;
   text: string;
+  authorName: string;
 }): string {
   const caps = getProviderModelCapabilities(params.models, params.model, params.provider);
   const promptEffort = resolvePromptInjectedEffort(caps, params.effort);
-  return applyClaudePromptEffortPrefix(params.text, promptEffort);
+  // Author prefix first, so the effort marker keeps its leading position —
+  // Claude matches it at the very start of the prompt.
+  return applyClaudePromptEffortPrefix(
+    applyAuthorNamePrefix(params.text, params.authorName),
+    promptEffort,
+  );
 }
 const SCRIPT_TERMINAL_COLS = 120;
 const SCRIPT_TERMINAL_ROWS = 30;
@@ -1282,6 +1289,9 @@ function ChatViewContent(props: ChatViewProps) {
   }, [routeKind, routeThreadRef, routeThreadState]);
   const markThreadVisited = useUiStateStore((store) => store.markThreadVisited);
   const settings = useEnvironmentSettings(environmentId);
+  // Selected rather than read off `settings`, so the send callbacks below take
+  // a plain string dependency and are not rebuilt on every unrelated setting.
+  const authorName = useEnvironmentSettings(environmentId, (current) => current.authorName);
   // New-thread defaults live in the primary environment's settings.json (the
   // settings UI never writes to remote environments), so read them from the
   // primary server rather than the thread's environment.
@@ -5080,6 +5090,7 @@ function ChatViewContent(props: ChatViewProps) {
       model: ctxSelectedModel,
       models: ctxSelectedProviderModels,
       effort: ctxSelectedPromptEffort,
+      authorName,
       text: messageTextForSend || IMAGE_ONLY_BOOTSTRAP_PROMPT,
     });
     const turnAttachmentsPromise = Promise.all(
@@ -5539,6 +5550,7 @@ function ChatViewContent(props: ChatViewProps) {
         model: ctxSelectedModel,
         models: ctxSelectedProviderModels,
         effort: ctxSelectedPromptEffort,
+        authorName,
         text: trimmed,
       });
 
@@ -5642,6 +5654,7 @@ function ChatViewContent(props: ChatViewProps) {
       resetLocalDispatch();
     },
     [
+      authorName,
       activeThread,
       activeProposedPlan,
       acknowledgeActiveThreadWoke,
@@ -5696,6 +5709,7 @@ function ChatViewContent(props: ChatViewProps) {
       model: ctxSelectedModel,
       models: ctxSelectedProviderModels,
       effort: ctxSelectedPromptEffort,
+      authorName,
       text: implementationPrompt,
     });
     const nextThreadTitle = truncate(buildPlanImplementationThreadTitle(planMarkdown));
@@ -5799,6 +5813,7 @@ function ChatViewContent(props: ChatViewProps) {
     }
     finish();
   }, [
+    authorName,
     activeProject,
     activeProposedPlan,
     activeThreadBranch,

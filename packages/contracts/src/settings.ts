@@ -112,6 +112,17 @@ export const FontFamilyPreference = Schema.String.check(Schema.isMaxLength(200))
 export type FontFamilyPreference = typeof FontFamilyPreference.Type;
 
 export const ClientSettingsSchema = Schema.Struct({
+  /**
+   * Free-form name for whoever is using this client. When set, outgoing
+   * prompts are prefixed with `[name]`, so a thread two people share tells
+   * the agent — and the other person — who wrote which message. Empty is
+   * solo use: no prefix, no behaviour change.
+   *
+   * Client-scoped on purpose. It belongs to the browser/device rather than
+   * the environment, so two people paired to one server each carry their own
+   * name instead of overwriting a shared one.
+   */
+  authorName: Schema.String.pipe(Schema.withDecodingDefault(Effect.succeed(""))),
   confirmThreadArchive: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
   confirmThreadDelete: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
   dismissedProviderUpdateNotificationKeys: Schema.Array(TrimmedNonEmptyString).pipe(
@@ -755,6 +766,7 @@ export const ServerSettingsPatch = Schema.Struct({
 export type ServerSettingsPatch = typeof ServerSettingsPatch.Type;
 
 export const ClientSettingsPatch = Schema.Struct({
+  authorName: Schema.optionalKey(Schema.String),
   confirmThreadArchive: Schema.optionalKey(Schema.Boolean),
   confirmThreadDelete: Schema.optionalKey(Schema.Boolean),
   diffIgnoreWhitespace: Schema.optionalKey(Schema.Boolean),
