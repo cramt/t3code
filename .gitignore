@@ -51,3 +51,8 @@ node_modules/
 .pnpm-store/
 
 /packages/ssh/.ssh-launcher-test-*/
+
+# fork: nix dev shell (FORK.md)
+.direnv/
+result
+!.envrc

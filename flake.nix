@@ -1,0 +1,85 @@
+{
+  description = "cramt's unofficial T3 Code fork: dev shells";
+
+  inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+
+  outputs =
+    { nixpkgs, ... }:
+    let
+      systems = [
+        "x86_64-linux"
+        "aarch64-linux"
+      ];
+      forAllSystems =
+        f:
+        nixpkgs.lib.genAttrs systems (
+          system:
+          f (
+            import nixpkgs {
+              inherit system;
+              config = {
+                allowUnfree = true;
+                android_sdk.accept_license = true;
+              };
+            }
+          )
+        );
+    in
+    {
+      devShells = forAllSystems (
+        pkgs:
+        let
+          # Versions mirror package.json (engines.node) and React Native's
+          # gradle/libs.versions.toml; bump them together on upstream syncs.
+          android = pkgs.androidenv.composeAndroidPackages {
+            platformVersions = [ "36" ];
+            buildToolsVersions = [ "36.0.0" ];
+            includeNDK = true;
+            ndkVersions = [ "27.1.12297006" ];
+            cmakeVersions = [ "3.22.1" ];
+          };
+          sdkRoot = "${android.androidsdk}/libexec/android-sdk";
+
+          common = with pkgs; [
+            nodejs_26
+            # nixpkgs trails packageManager by a few patches; pnpm switches itself
+            # to the pinned version (manage-package-manager-versions).
+            pnpm
+            cargo
+            rustc
+            python3
+            gnumake
+            gcc
+            pkg-config
+            git
+          ];
+
+          # vp ships in node_modules (vite-plus); there is no nixpkgs package.
+          vpOnPath = ''
+            export PATH="$PWD/node_modules/.bin:$PATH"
+          '';
+        in
+        {
+          default = pkgs.mkShell {
+            packages = common;
+            shellHook = vpOnPath;
+          };
+
+          android = pkgs.mkShell {
+            packages = common ++ [
+              pkgs.jdk17
+              android.androidsdk
+            ];
+            ANDROID_HOME = sdkRoot;
+            ANDROID_SDK_ROOT = sdkRoot;
+            ANDROID_NDK_ROOT = "${sdkRoot}/ndk/27.1.12297006";
+            JAVA_HOME = pkgs.jdk17.home;
+            # Gradle's downloaded aapt2 is a generic-linux binary that NixOS
+            # can't exec without nix-ld; point it at the SDK's patched one.
+            GRADLE_OPTS = "-Dorg.gradle.project.android.aapt2FromMavenOverride=${sdkRoot}/build-tools/36.0.0/aapt2";
+            shellHook = vpOnPath;
+          };
+        }
+      );
+    };
+}
