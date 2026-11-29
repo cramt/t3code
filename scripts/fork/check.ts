@@ -1,3 +1,4 @@
+// @effect-diagnostics nodeBuiltinImport:off globalConsole:off - Fork-only dev scripts; plain Node keeps them easy to rebuild after an upstream sync.
 // Fails when a file differs from upstream but FORK.md's ledger doesn't list it,
 // or when the ledger lists a file that no longer differs. The ledger is what
 // an agent reads to resolve upstream merge conflicts, so it must stay exact.

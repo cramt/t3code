@@ -31,9 +31,17 @@
         let
           # Versions mirror package.json (engines.node) and React Native's
           # gradle/libs.versions.toml; bump them together on upstream syncs.
+          # 36 stays for libraries that pin their own SDK (react-native-menu
+          # asks for build-tools 36.0.0 in release builds).
           android = pkgs.androidenv.composeAndroidPackages {
-            platformVersions = [ "36" ];
-            buildToolsVersions = [ "36.0.0" ];
+            platformVersions = [
+              "36"
+              "37"
+            ];
+            buildToolsVersions = [
+              "36.0.0"
+              "37.0.0"
+            ];
             includeNDK = true;
             ndkVersions = [ "27.1.12297006" ];
             cmakeVersions = [ "3.22.1" ];
@@ -52,6 +60,9 @@
             gcc
             pkg-config
             git
+            # `vp run lint:mobile` requires both once Kotlin sources exist.
+            ktlint
+            detekt
           ];
 
           # vp ships in node_modules (vite-plus); there is no nixpkgs package.
@@ -74,9 +85,12 @@
             ANDROID_SDK_ROOT = sdkRoot;
             ANDROID_NDK_ROOT = "${sdkRoot}/ndk/27.1.12297006";
             JAVA_HOME = pkgs.jdk17.home;
+            # Native module unit tests run Robolectric's Android 16 runtime on a Java 21
+            # toolchain; Gradle finds it with -Porg.gradle.java.installations.fromEnv=JDK21.
+            JDK21 = pkgs.jdk21.home;
             # Gradle's downloaded aapt2 is a generic-linux binary that NixOS
             # can't exec without nix-ld; point it at the SDK's patched one.
-            GRADLE_OPTS = "-Dorg.gradle.project.android.aapt2FromMavenOverride=${sdkRoot}/build-tools/36.0.0/aapt2";
+            GRADLE_OPTS = "-Dorg.gradle.project.android.aapt2FromMavenOverride=${sdkRoot}/build-tools/37.0.0/aapt2";
             shellHook = vpOnPath;
           };
         }
