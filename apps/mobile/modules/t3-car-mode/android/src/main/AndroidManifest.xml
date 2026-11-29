@@ -1,0 +1,20 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+  <application>
+    <!-- Lists the app in Android Auto's messaging category, which reads MessagingStyle notifications. -->
+    <meta-data
+      android:name="com.google.android.gms.car.application"
+      android:resource="@xml/automotive_app_desc" />
+    <service
+      android:name=".CarModeService"
+      android:exported="false"
+      android:foregroundServiceType="specialUse">
+      <property
+        android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+        android:value="Keeps the user-started connection to their coding agent server open while driving, so Android Auto can read agent replies aloud and send the user's voice replies." />
+    </service>
+    <receiver android:name=".CarModeReceiver" android:exported="false" />
+  </application>
+</manifest>
