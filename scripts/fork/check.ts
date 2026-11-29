@@ -1,3 +1,4 @@
+// @effect-diagnostics nodeBuiltinImport:off globalConsole:off - A one-shot check; synchronous Node APIs keep it small.
 // Fails when a file differs from upstream but FORK.md's ledger doesn't list it,
 // or when the ledger lists a file that no longer differs. The ledger is what
 // an agent reads to resolve upstream merge conflicts, so it must stay exact.
@@ -20,8 +21,13 @@ const ledgerEnd = forkMd.indexOf("\n## ", ledgerStart + LEDGER_HEADING.length);
 const ledger = forkMd.slice(ledgerStart, ledgerEnd === -1 ? undefined : ledgerEnd);
 const listed = new Set([...ledger.matchAll(/^\s*-\s+`([^`]+)`/gm)].map((match) => match[1]!));
 
-const unlisted = [...changed].filter((path) => !listed.has(path)).sort();
-const stale = [...listed].filter((path) => !changed.has(path)).sort();
+// An entry ending in "/" covers every file under it, for generated files like i18n catalogs.
+const covers = (entry: string, path: string) =>
+  entry.endsWith("/") ? path.startsWith(entry) : entry === path;
+const unlisted = [...changed].filter((path) => ![...listed].some((entry) => covers(entry, path)));
+const stale = [...listed].filter((entry) => ![...changed].some((path) => covers(entry, path)));
+unlisted.sort();
+stale.sort();
 
 if (unlisted.length === 0 && stale.length === 0) {
   console.log(

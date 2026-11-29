@@ -54,9 +54,19 @@
             git
           ];
 
+          # Web browser tests launch Playwright's Chromium; the downloaded build
+          # can't run on NixOS. nixpkgs' driver must match the lockfile's
+          # playwright version (checked on sync, see FORK.md).
+          playwrightBrowsers = pkgs.playwright-driver.browsers.override {
+            withFirefox = false;
+            withWebkit = false;
+          };
+
           # vp ships in node_modules (vite-plus); there is no nixpkgs package.
           vpOnPath = ''
             export PATH="$PWD/node_modules/.bin:$PATH"
+            export PLAYWRIGHT_BROWSERS_PATH=${playwrightBrowsers}
+            export PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS=true
           '';
         in
         {
