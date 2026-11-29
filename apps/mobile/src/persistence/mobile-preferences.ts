@@ -175,6 +175,8 @@ export interface Preferences {
   readonly hostPressureDismissals?: HostPressureDismissals;
   /** Hardware-keyboard Return behavior in the composer. */
   readonly composerEnterBehavior?: ComposerEnterBehavior;
+  /** Shown on this phone's messages, so a server several people share can tell them apart. */
+  readonly senderName?: string;
   readonly followUpBehavior?: FollowUpBehavior;
   /** The client `language` setting: a locale code or "system". Unset means English. */
   readonly language?: string;
@@ -276,6 +278,7 @@ function sanitizePreferences(parsed: Preferences): Preferences {
     connectDevicesSeenThrough?: Readonly<Record<string, number>>;
     hostPressureDismissals?: HostPressureDismissals;
     composerEnterBehavior?: ComposerEnterBehavior;
+    senderName?: string;
     followUpBehavior?: FollowUpBehavior;
     language?: string;
     microphones?: ReadonlyArray<MicrophoneEntry>;
@@ -415,6 +418,9 @@ function sanitizePreferences(parsed: Preferences): Preferences {
   }
   if (parsed.composerEnterBehavior === "send" || parsed.composerEnterBehavior === "newline") {
     preferences.composerEnterBehavior = parsed.composerEnterBehavior;
+  }
+  if (typeof parsed.senderName === "string") {
+    preferences.senderName = parsed.senderName;
   }
   if (parsed.followUpBehavior === "queue" || parsed.followUpBehavior === "steer") {
     preferences.followUpBehavior = parsed.followUpBehavior;

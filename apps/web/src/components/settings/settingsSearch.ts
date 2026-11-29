@@ -943,6 +943,12 @@ export const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("ghq clone destination host owner repository root layout")],
   },
   {
+    id: "sender-name",
+    title: msg("Your name"),
+    to: "/settings/general",
+    searchTerms: [msg("multiplayer shared people author sender who sent message")],
+  },
+  {
     id: "unpin-confirmation",
     title: msg("Unpin confirmation"),
     to: "/settings/general",

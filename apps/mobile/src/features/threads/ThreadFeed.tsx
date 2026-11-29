@@ -2447,6 +2447,14 @@ function renderFeedEntry(
           {presentation.guestName !== undefined ? (
             <GuestMessageName name={presentation.guestName} />
           ) : null}
+          {presentation.senderName !== undefined ? (
+            <Text
+              className="mb-1 pr-1 font-t3-medium text-2xs text-foreground-muted"
+              numberOfLines={1}
+            >
+              {presentation.senderName}
+            </Text>
+          ) : null}
           {mediaAttachments.length + pendingMedia.length > 0 ? (
             <View
               className={hasBubble ? "mb-2" : undefined}

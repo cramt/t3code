@@ -311,10 +311,21 @@ export const GuestMessageAttribution = Schema.Struct({
 });
 export type GuestMessageAttribution = typeof GuestMessageAttribution.Type;
 
+/**
+ * The person who typed a user message, from their client's "Your name" setting. Several people
+ * can share one server; this is how the agent and everyone else tell them apart. Not an identity
+ * or a permission: nothing checks it.
+ */
+export const MessageSender = Schema.Struct({
+  name: TrimmedNonEmptyString.check(Schema.isMaxLength(GUEST_NAME_MAX_LENGTH)),
+});
+export type MessageSender = typeof MessageSender.Type;
+
 /** Structured context riding on a user message. Undecodable records are dropped, not fatal. */
 export const OrchestrationMessageContext = Schema.Struct({
   version: Schema.Literal(1),
   guest: Schema.optional(GuestMessageAttribution),
+  sender: Schema.optional(MessageSender),
   records: Schema.Array(Schema.Unknown)
     .check(
       Schema.isMaxLength(COMPOSER_CONTEXT_MAX_RECORDS),

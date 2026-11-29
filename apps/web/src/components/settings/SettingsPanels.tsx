@@ -40,6 +40,7 @@ import { APP_VERSION, HOSTED_APP_CHANNEL, HOSTED_APP_CHANNEL_LABEL } from "../..
 import { AboutVersionTitle } from "./AboutVersionTitle";
 import { CliCommandSettingsRow } from "./CliCommandSettingsRow";
 import { MobileAppSettingsRow } from "./MobileAppSettingsRow";
+import { SenderNameSettingsRow } from "./SenderNameSettingsRow";
 import {
   canCheckForUpdate,
   getDesktopUpdateActionError,
@@ -858,6 +859,9 @@ export function GeneralSettingsPanel() {
 
   return (
     <SettingsPageContainer>
+      <SettingsSection id="shared-chats" title={gt("Shared chats")}>
+        <SenderNameSettingsRow />
+      </SettingsSection>
       <SettingsSection id="notifications" title={gt("Notifications")}>
         <NotificationSettings />
         <SettingsRow

@@ -911,6 +911,11 @@ function UserTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "message" 
           <T>Sent by T3 Code</T>
         </p>
       ) : null}
+      {userMessage.senderName !== undefined ? (
+        <p aria-hidden className="me-1 text-2xs text-muted-foreground">
+          {userMessage.senderName}
+        </p>
+      ) : null}
       {/* The row's heading already names the guest for screen readers. */}
       {userMessage.guestName !== undefined ? (
         <div aria-hidden>
@@ -929,7 +934,7 @@ function UserTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "message" 
         <div className="flex max-w-[80%] justify-end">
           {/* The heading leads the media so screen readers reach it before the images. */}
           <MessageAuthorHeading>
-            {gt("You", { $context: "author of the user's own message" })}
+            {userMessage.senderName ?? gt("You", { $context: "author of the user's own message" })}
           </MessageAuthorHeading>
           {mediaBlock}
         </div>
@@ -954,7 +959,8 @@ function UserTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "message" 
             {folded
               ? senderLabel
               : userMessage.guestName === undefined
-                ? gt("You", { $context: "author of the user's own message" })
+                ? (userMessage.senderName ??
+                  gt("You", { $context: "author of the user's own message" }))
                 : gt("{name} (guest)", { name: userMessage.guestName })}
           </MessageAuthorHeading>
         )}

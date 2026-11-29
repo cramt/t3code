@@ -99,6 +99,10 @@
       "types": "./src/projectFaviconCache.ts",
       "default": "./src/projectFaviconCache.ts"
     },
+    "./message-sender": {
+      "types": "./src/messageSender.ts",
+      "default": "./src/messageSender.ts"
+    },
     "./user-message": {
       "types": "./src/userMessage.ts",
       "default": "./src/userMessage.ts"

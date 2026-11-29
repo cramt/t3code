@@ -1,6 +1,7 @@
 import { msg } from "gt-i18n";
 import { translatableMessage } from "../errors/translatable.ts";
 import { remapComposerContextAttachments } from "@t3tools/shared/composerContextReferences";
+import { withMessageSender } from "../messageSender.ts";
 import {
   type ThreadLinkedPullRequest,
   CommandId,
@@ -803,10 +804,8 @@ export const startThreadTurn = Effect.fn("EnvironmentCommands.startThreadTurn")(
     input.message.messageId,
     input.message.attachments,
   );
-  const context = remapComposerContextAttachments(
-    input.message.context,
-    input.message.attachments,
-    attachments,
+  const context = withMessageSender(
+    remapComposerContextAttachments(input.message.context, input.message.attachments, attachments),
   );
   const resend = input.resendAfterSocketLoss ?? true;
   const bootstrap = input.bootstrap?.createThread;
