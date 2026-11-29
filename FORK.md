@@ -27,6 +27,38 @@ Read this before you sync upstream, commit, or change anything listed in the [Le
 
 The nix dev shells, this file, the one-line pointer at the top of `AGENTS.md`, and the ledger check.
 
+### Car mode (Android Auto)
+
+**Intent.** Use the Android app in the car: hear when an agent finishes, fails, wants an approval or asks a question, and answer by voice. It works without T3 Connect and without the hosted relay, because the phone itself watches the user's servers.
+
+**How it works.**
+
+- Android Auto only shows third-party apps from approved categories. The messaging category fits, and it works entirely through notifications. So each thread becomes one `MessagingStyle` conversation: the agent is a `Person`, the user is "me". The notification has a Reply action (with `RemoteInput`, `SEMANTIC_ACTION_REPLY`, no UI) and an invisible Mark-as-read action (`SEMANTIC_ACTION_MARK_AS_READ`, no UI). `res/xml/automotive_app_desc.xml` and its `com.google.android.gms.car.application` meta-data list the app with Auto.
+- A toggle starts a foreground service (`specialUse`). It does nothing except keep the process alive, so the JS runtime and its WebSocket connections stay up with the app closed. Its notification has a Stop action. It is not sticky: a restart without JS would hold nothing open.
+- While the service runs, JS watches every thread shell. A thread is announced when its attention key changes: a new finished or failed run, or a new pending approval or question. Whatever is already true when car mode starts stays quiet. For approvals and questions, JS loads the thread detail to read the command or question aloud.
+- A spoken reply lands in a native inbox in SharedPreferences first, then JS is signalled to drain it. A reply that arrives while JS is down is sent at the next start. The reply is appended to the conversation, which is how Auto confirms it was sent.
+- JS maps the reply onto what the thread waits for, like the composer does. "yes"/"ok"/"approve" (English words, since that is what dictation returns for them) approves. Anything else declines with the words as feedback, or declines and steers with a message. A single question is answered by option label or in the user's own words. Otherwise the reply goes in as a normal message through the thread outbox.
+
+**The build.** `T3CODE_FORK_BUILD=1` rewrites the production config (`apps/mobile/app.config.fork.ts`). The app is named "Codefork (unofficial)", uses package `io.github.cramt.codefork` and scheme `codefork`, and gets its own icon, so it installs next to the Play Store app and follows [TRADEMARK.md](TRADEMARK.md). EAS updates are off, because T3's update channel serves bundles for the official app. The `app.t3.codes` link filter is dropped, because that site's `assetlinks.json` does not list this package.
+
+No secrets are needed. Without Clerk keys there is no T3 Connect: sign-in, push relay and the managed relay are gone, but direct and Tailscale environments work, and so does car mode. `T3CODE_ANDROID_GOOGLE_SERVICES_FILE` is not needed either. The relay's FCM pushes are addressed to T3's package and can never reach this one. Keep `.env`/`.env.local` free of T3's Clerk and relay values when building, or the build picks them up.
+
+```sh
+nix develop .#android --command vp run fork:android   # prebuild + gradlew app:assembleRelease, debug-signed
+adb install -r apps/mobile/android/app/build/outputs/apk/release/app-release.apk
+```
+
+`FORK_ANDROID_ABIS=arm64-v8a,x86_64` adds emulator ABIs. The build overwrites `apps/mobile/android`, so run `vp run mobile:install android` again before using the dev client.
+
+**Testing with Android Auto.**
+
+1. Install the APK, pair an environment, and open Settings → Notifications → Car mode. Turn on "Use with Android Auto" and allow notifications.
+2. In the Android Auto app on the phone, tap the version number in Settings ten times to unlock developer settings. In the overflow menu → Developer settings, enable "Unknown sources", because sideloaded apps are hidden otherwise. On the phone, Settings → Apps → Codefork → Notifications must be allowed.
+3. Without a car, run the [Desktop Head Unit](https://developer.android.com/training/cars/testing/dhu): start the head unit server from Auto's developer menu, then `adb forward tcp:5277 tcp:5277 && desktop-head-unit`.
+4. Start a turn from the desktop. When it finishes, Auto should announce the thread and read the reply. Answer with the voice button and check that the message reaches the thread.
+
+**Checks.** `vp test run src/features/car-mode` in `apps/mobile`. The Kotlin tests (Robolectric, SDK 26/33/36) need a prebuilt `apps/mobile/android`: `./gradlew -Porg.gradle.java.installations.fromEnv=JDK21 :t3-car-mode:testDebugUnitTest` from there. They cover the notification shape and the reply → inbox handoff.
+
 ## Ledger
 
 Every path that differs from `upstream/main`, grouped by feature.
@@ -41,3 +73,44 @@ Every path that differs from `upstream/main`, grouped by feature.
 - `flake.lock`
 - `scripts/fork/check.ts`
 - `package.json`: the `fork:check` script
+
+### Car mode (Android Auto)
+
+- `apps/mobile/modules/t3-car-mode/expo-module.config.json`
+- `apps/mobile/modules/t3-car-mode/android/build.gradle`
+- `apps/mobile/modules/t3-car-mode/android/src/main/AndroidManifest.xml`
+- `apps/mobile/modules/t3-car-mode/android/src/main/res/xml/automotive_app_desc.xml`
+- `apps/mobile/modules/t3-car-mode/android/src/main/res/drawable/car_mode_mark.xml`
+- `apps/mobile/modules/t3-car-mode/android/src/main/java/expo/modules/t3carmode/CarConversations.kt`
+- `apps/mobile/modules/t3-car-mode/android/src/main/java/expo/modules/t3carmode/CarModeReceiver.kt`
+- `apps/mobile/modules/t3-car-mode/android/src/main/java/expo/modules/t3carmode/CarModeService.kt`
+- `apps/mobile/modules/t3-car-mode/android/src/main/java/expo/modules/t3carmode/T3CarModeModule.kt`
+- `apps/mobile/modules/t3-car-mode/android/src/test/java/expo/modules/t3carmode/CarConversationsTest.kt`
+- `apps/mobile/src/features/car-mode/carModeNative.ts`
+- `apps/mobile/src/features/car-mode/carModeLogic.ts`
+- `apps/mobile/src/features/car-mode/carModeLogic.test.ts`
+- `apps/mobile/src/features/car-mode/carModeRuntime.ts`
+- `apps/mobile/src/features/car-mode/CarModeSettingsSection.tsx`
+- `apps/mobile/src/App.tsx`: `installCarMode()` in the app service list
+- `apps/mobile/src/features/settings/SettingsNotificationsRouteScreen.tsx`: `<CarModeSettingsSection />` in both branches
+- `apps/mobile/src/features/settings/SettingsRouteScreen.tsx`: the Notifications row in builds without T3 Connect
+- `apps/mobile/src/i18n/translations/de.json`: car mode strings appended at the end
+- `apps/mobile/src/i18n/translations/en.json`: car mode strings appended at the end
+- `apps/mobile/src/i18n/translations/es.json`: car mode strings appended at the end
+- `apps/mobile/src/i18n/translations/fr.json`: car mode strings appended at the end
+- `apps/mobile/src/i18n/translations/ja.json`: car mode strings appended at the end
+- `apps/mobile/src/i18n/translations/ko.json`: car mode strings appended at the end
+- `apps/mobile/src/i18n/translations/pl.json`: car mode strings appended at the end
+- `apps/mobile/src/i18n/translations/pt-BR.json`: car mode strings appended at the end
+- `apps/mobile/src/i18n/translations/ru.json`: car mode strings appended at the end
+- `apps/mobile/src/i18n/translations/sv.json`: car mode strings appended at the end
+- `apps/mobile/src/i18n/translations/zh.json`: car mode strings appended at the end
+- `apps/mobile/app.config.fork.ts`
+- `apps/mobile/app.config.ts`: `applyForkBuild` wraps the default export
+- `apps/mobile/assets/fork/fork-icon.png`
+- `apps/mobile/assets/fork/fork-icon-foreground.png`
+- `apps/mobile/assets/fork/fork-splash-icon.png`
+- `apps/mobile/assets/fork/fork-notification-icon.png`
+- `scripts/fork/build-android.ts`
+- `package.json`: the `fork:android` script
+- `flake.nix`: SDK 37 and build-tools 37.0.0 next to 36, ktlint, detekt, and `JDK21` for Robolectric
