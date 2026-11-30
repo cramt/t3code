@@ -56,7 +56,7 @@ Checks: `vp test run packages/contracts/src/orchestrationV2.multiplayer.test.ts 
 - A spoken reply lands in a native inbox in SharedPreferences first, then JS is signalled to drain it. A reply that arrives while JS is down is sent at the next start. The reply is appended to the conversation, which is how Auto confirms it was sent.
 - JS maps the reply onto what the thread waits for, like the composer does. "yes"/"ok"/"approve" (English words, since that is what dictation returns for them) approves. Anything else declines with the words as feedback, or declines and steers with a message. A single question is answered by option label or in the user's own words. Otherwise the reply goes in as a normal message through the thread outbox.
 
-**The build.** `T3CODE_FORK_BUILD=1` rewrites the production config (`apps/mobile/app.config.fork.ts`). The app is named "Codefork (unofficial)", uses package `io.github.cramt.codefork` and scheme `codefork`, and gets its own icon, so it installs next to the Play Store app and follows [TRADEMARK.md](TRADEMARK.md). EAS updates are off, because T3's update channel serves bundles for the official app. The `app.t3.codes` link filter is dropped, because that site's `assetlinks.json` does not list this package.
+**The build.** `T3CODE_FORK_BUILD=1` adjusts the production config (`apps/mobile/app.config.fork.ts`). The app keeps the production identity: "T3 Code", package `com.t3tools.t3code`, scheme `t3code` and T3's icons, so on Alex's phone it replaces the official app instead of sitting next to it. It is signed with the debug key, so Android won't upgrade the store or nightly app in place: uninstall that first (its paired environments go with it). This build is for Alex's own phone only and is never published, which is what [TRADEMARK.md](TRADEMARK.md) asks. EAS updates are off, because T3's update channel would swap in upstream's JS bundle and drop car mode. The `app.t3.codes` link filter is dropped, because that site's `assetlinks.json` lists T3's signing key, not this one.
 
 No secrets are needed. Without Clerk keys there is no T3 Connect: sign-in, push relay and the managed relay are gone, but direct and Tailscale environments work, and so does car mode. `T3CODE_ANDROID_GOOGLE_SERVICES_FILE` is not needed either. The relay's FCM pushes are addressed to T3's package and can never reach this one. Keep `.env`/`.env.local` free of T3's Clerk and relay values when building, or the build picks them up.
 
@@ -70,7 +70,7 @@ adb install -r apps/mobile/android/app/build/outputs/apk/release/app-release.apk
 **Testing with Android Auto.**
 
 1. Install the APK, pair an environment, and open Settings → Notifications → Car mode. Turn on "Use with Android Auto" and allow notifications.
-2. In the Android Auto app on the phone, tap the version number in Settings ten times to unlock developer settings. In the overflow menu → Developer settings, enable "Unknown sources", because sideloaded apps are hidden otherwise. On the phone, Settings → Apps → Codefork → Notifications must be allowed.
+2. In the Android Auto app on the phone, tap the version number in Settings ten times to unlock developer settings. In the overflow menu → Developer settings, enable "Unknown sources", because sideloaded apps are hidden otherwise. On the phone, Settings → Apps → T3 Code → Notifications must be allowed.
 3. Without a car, run the [Desktop Head Unit](https://developer.android.com/training/cars/testing/dhu): start the head unit server from Auto's developer menu, then `adb forward tcp:5277 tcp:5277 && desktop-head-unit`.
 4. Start a turn from the desktop. When it finishes, Auto should announce the thread and read the reply. Answer with the voice button and check that the message reaches the thread.
 
@@ -139,10 +139,6 @@ Every path that differs from `upstream/main`, grouped by feature.
 - `apps/mobile/src/i18n/translations/`: car mode strings
 - `apps/mobile/app.config.fork.ts`
 - `apps/mobile/app.config.ts`: `applyForkBuild` wraps the default export
-- `apps/mobile/assets/fork/fork-icon.png`
-- `apps/mobile/assets/fork/fork-icon-foreground.png`
-- `apps/mobile/assets/fork/fork-splash-icon.png`
-- `apps/mobile/assets/fork/fork-notification-icon.png`
 - `scripts/fork/build-android.ts`
 - `package.json`: the `fork:android` script
 - `flake.nix`: SDK 37 and build-tools 37.0.0 next to 36, ktlint, detekt, and `JDK21` for Robolectric
