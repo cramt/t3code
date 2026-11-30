@@ -44,6 +44,41 @@ How it works, so it can be rebuilt:
 
 Checks: `vp test run packages/contracts/src/orchestrationV2.multiplayer.test.ts packages/client-runtime/src/messageSender.test.ts`.
 
+### Tailnet trust and declared links
+
+**Intent.** Machines on the user's tailnet use each other's servers with no pairing, tokens or shared secret. Tailscale has already authenticated every node by its WireGuard key, so a server asks the local tailscaled who a connection comes from and trusts the nodes its declaration names. Linked environments between declared servers are made and renewed without a pairing code. Upstream auth is unchanged: clients off the tailnet, or on undeclared nodes, pair and sign in as before. Tailnet trust is an extra way in, and only for requests that carry no credential. A credential that fails still fails.
+
+**Declaration.** `T3CODE_TAILNET_CONFIG` names a JSON file (Effect Schema `TailnetConfigFile`; a file that does not decode stops the server):
+
+- `trustedClients`: MagicDNS host labels (`saturn`) or ACL tags (`tag:t3-client`). A request from one of these nodes is the owner (administrative scopes).
+- `links`: `{ node, urls, access }` per peer server. The server keeps a link to each of these, at that access.
+- `proxySocket`: a Unix socket for a reverse proxy on the same host (see below).
+- `tailscaledSocket`: defaults to `/var/run/tailscale/tailscaled.sock`.
+
+**Who a request comes from.**
+
+- Over TCP, the connection's own peer address. If it is a tailnet address (100.64.0.0/10 or `fd7a:115c:a1e0::/48`), the server asks tailscaled's LocalAPI (`/localapi/v0/whois`) for the node, and matches the node's MagicDNS label or tags against the declaration. Loopback and LAN addresses are never asked about. A `t3-tailnet-client` header over TCP is ignored.
+- Over `proxySocket`, the proxy names the client in `t3-tailnet-client` (caddy: `header_up T3-Tailnet-Client {remote_host}`, which replaces any client-supplied value). Only connections accepted on that socket may name a client. File permissions decide who can open it, so the declaration owns this. The NixOS module gives the socket's directory to the proxy's group only. A header from any TCP connection, including loopback, is never read. This is why the trust cannot ride on a loopback check: on a hub, other users, containers and the preview gateway all reach loopback.
+- If tailscaled cannot be asked, nobody is identified (fail closed). Answers are remembered for 10 seconds.
+- Trust is ambient, like a cookie, so a request rides on it only if its `Host` is a tailnet name or address (no DNS rebinding) and it has no foreign `Origin` or cross-site `Sec-Fetch-Site`.
+
+A trusted node gets one real session row per node (`tailnet-<StableID>`, "Tailnet · saturn" in Sharing & access), so WebSocket tickets, live-socket tracking and listings work unchanged. Revoking that row cuts its sockets, and the next request gets a new row. The declaration trusts the node, not the row, so stop trusting a node by removing it from the declaration.
+
+**A node that relays others must never be a trusted client.** If a host proxies the public internet (or other users' traffic) to a server over the tailnet, its tailnet identity stands for all of them. Leave it out of `trustedClients` everywhere. Linking does not need trust, see below.
+
+**Declared links are pushed.** Every hour (first round 20 s after start), a server asks each declared peer `GET /api/fork/tailnet/link-offer` whether it wants a link here. The peer identifies the caller by tailnet identity, finds its own declared link for that node, and answers with the access it declares, or null while its link is current (it renews inside the last 7 of 30 days). The server mints a one-time `peer-link` pairing code at that access and `POST`s it. The peer links to its own declared URLs for that node with the code, using upstream's normal OAuth peer-link flow. A code the peer does not use is revoked. Pulling a code instead would trust the caller's identity. Pushing trusts nothing: a forged offer just hands the receiver a code that the declared address refuses. So links work between servers that do not trust each other as clients. The link itself is an ordinary upstream link: a token, access ceilings, `linkOrigin` fencing, unlink. Upstream's link rules still apply: the Linked environments beta must be on, and URLs must be https, loopback or `*.ts.net`.
+
+How it is wired, so it can be rebuilt: `fork/tailnet/TailnetTrust.ts` is a `Context.Reference` that defaults to off, so upstream's tests and every server without a declaration behave as upstream does. `EnvironmentAuth.authenticateRequest` consults it only in its "no credential" branch, which covers HTTP, WebSocket upgrades and the MCP approval page. `server.ts` provides the config from the environment, gives the HTTP server the proxy socket listener, and mounts the link routes and reconciler.
+
+Checks: `vp test run src/fork/tailnet` in `apps/server`. To see it run, start two servers bound to this machine's tailnet address, each with a config that lists this machine's node in `links` (URL `http://<host>.<tailnet>.ts.net:<other port>`) and in `trustedClients` for one of them. Then:
+
+```sh
+curl -s http://<host>.<tailnet>.ts.net:<port>/api/auth/session | jq .authenticated   # true only where trusted
+curl -s --unix-socket <proxySocket> -H 'Host: <host>.<tailnet>.ts.net' \
+  -H 't3-tailnet-client: <another node's 100.x>' http://x/api/auth/session        # that node's verdict
+node apps/server/src/bin.ts environment list --json --base-dir <base>            # links appear about 20 s after start
+```
+
 ### Car mode (Android Auto)
 
 **Intent.** Use the Android app in the car: hear when an agent finishes, fails, wants an approval or asks a question, and answer by voice. It works without T3 Connect and without the hosted relay, because the phone itself watches the user's servers.
@@ -115,6 +150,12 @@ Every path that differs from `upstream/main`, grouped by feature.
 - `apps/mobile/src/features/threads/ThreadFeed.tsx`: name above the bubble
 - `apps/mobile/src/persistence/mobile-preferences.ts`: preference `senderName`
 - `apps/mobile/src/i18n/translations/`: regenerated catalogs
+
+### Tailnet trust and declared links
+
+- `apps/server/src/fork/tailnet/`
+- `apps/server/src/auth/EnvironmentAuth.ts`: `TailnetTrust` in the no-credential branch of `authenticateRequest`
+- `apps/server/src/server.ts`: `TailnetConfig.layerFromEnv`, `attachProxySocket`, `TailnetTrust.layer` for auth and routes, `TailnetLinks.layer`
 
 ### Car mode (Android Auto)
 

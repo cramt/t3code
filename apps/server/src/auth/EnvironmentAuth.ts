@@ -57,6 +57,7 @@ import {
   PEER_LINK_PAIRING_SUBJECT_PREFIX,
 } from "../persistence/AuthPairingLinks.ts";
 import { requestUrl } from "../requestUrl.ts";
+import { TailnetTrust } from "../fork/tailnet/TailnetTrust.ts";
 
 const DEFAULT_SESSION_SUBJECT = "cli-issued-session";
 export const INTERNAL_ADMINISTRATIVE_BOOTSTRAP_SUBJECT = "administrative-bootstrap";
@@ -829,6 +830,7 @@ export const make = Effect.gen(function* () {
   const config = yield* ServerConfig.ServerConfig;
   const managedPolicy = yield* ManagedPolicy.ManagedPolicy;
   const devAuth = resolveReusableDevAuth(config);
+  const tailnetTrust = yield* TailnetTrust;
 
   const authenticateToken = (
     token: string,
@@ -887,7 +889,15 @@ export const make = Effect.gen(function* () {
     const dpopToken = parseDpopToken(request);
     const credential = resolveRequestCredential(request);
     if (!credential?.token) {
-      return Effect.fail(new ServerAuthMissingCredentialError({}));
+      // Fork: a declared tailnet node needs no credential (fork/tailnet, FORK.md).
+      return tailnetTrust.authenticate(request).pipe(
+        Effect.flatMap(
+          Option.match({
+            onNone: () => Effect.fail(new ServerAuthMissingCredentialError({})),
+            onSome: Effect.succeed,
+          }),
+        ),
+      );
     }
     if (
       isBrowserCookieCredential(credential.source) &&
