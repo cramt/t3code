@@ -345,7 +345,9 @@ const layerScheduledTaskProvided = ScheduledTaskService.layer.pipe(
       layerThreadLaunchProvided,
       layerThreadManagementProvided,
       // Fork (FORK.md, "Quota-gated tasks").
-      QuotaGate.layer.pipe(Layer.provide(layerThreadManagementProvided)),
+      QuotaGate.layer.pipe(
+        Layer.provide(Layer.mergeAll(layerThreadManagementProvided, layerProjectService)),
+      ),
       layerManagedProjectFoldersProvided,
       layerSecretRequestsProvided,
     ),

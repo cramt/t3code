@@ -206,6 +206,10 @@ const ScheduledTaskQuotaSchedule = Schema.Struct({
   minSessionLeft: Schema.Number.check(Schema.isBetween({ minimum: 0, maximum: 1 })).annotate({
     description: "Share of that account's session (5-hour) window that must be left.",
   }),
+  minFreeGiB: Schema.optional(Schema.Number.check(Schema.isGreaterThan(0))).annotate({
+    description:
+      "Free space needed on the project's checkout, the temp dir and the server's data dir. Default: not checked.",
+  }),
 }).annotate({
   description: "Run whenever quota is ahead of pace and the project has no live thread.",
 });

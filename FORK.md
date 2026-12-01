@@ -130,10 +130,11 @@ Checks: `vp test run src/features/managed-servers` in `apps/mobile`.
 
 **Intent.** A scheduled task that runs whenever provider quota would otherwise go unused, so long unattended work (batches that take hours) spends only what's spare and never what a busy week of hand-driven work needs. It replaces a timer outside T3 that read the quota and fired a webhook task.
 
-**The schedule.** `{ type: "quota", checkEveryMs, minWeeklySurplus, minSessionLeft }`. Every `checkEveryMs` (at least a minute) the server decides, and a run happens only when all of these hold:
+**The schedule.** `{ type: "quota", checkEveryMs, minWeeklySurplus, minSessionLeft, minFreeGiB? }`. Every `checkEveryMs` (at least a minute) the server decides, and a run happens only when all of these hold:
 
 - **The project has no live top-level thread.** A run takes hours, and a second one would write into the same checkout. This is per project, not per task, so a person working in that project also holds it. It needs no record of which thread a task launched, so it survives restarts.
 - **The runs aren't dying at once.** Three top-level threads started within 30 minutes hold the task for 3 hours from the last start: something makes every run give up (a dirty tree a dead run left did it 45 times in six hours).
+- **The disks have room**, when `minFreeGiB` is set: the project's checkout, the temp dir and the server's data dir. A run on a full disk dies mid-turn with every shell call failing (2026-11-28). Effect's FileSystem has no `statfs`, hence `node:fs/promises` there.
 - **The quota is ahead of pace.** Pace is per window: an account's weekly surplus is what's left minus the share of the week still to run, so idle nights bank surplus. The account judged is the one spent next, the one whose week resets soonest with more than 5% left: a reset-first hub sends new sessions there, and what it has left at its reset is lost. Its session (5-hour) window must have `minSessionLeft` left too. A window with no reset time hasn't started and reads as wholly left. Model-scoped weekly windows are ignored.
 - **No other quota task started this tick**, so the next decision reads quota that counts the run just started.
 
