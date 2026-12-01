@@ -1,5 +1,6 @@
 import type { ServerProviderUsageWindow } from "@t3tools/contracts";
 import { describe, expect, it } from "@effect/vitest";
+import * as DateTime from "effect/DateTime";
 
 import { type QuotaAccount, quotaVerdict, stallReason } from "./quotaVerdict.ts";
 
@@ -19,7 +20,9 @@ function window(
     kind,
     label: kind,
     usedPercent,
-    ...(resetsInMs === null ? {} : { resetsAt: new Date(NOW + resetsInMs).toISOString() }),
+    ...(resetsInMs === null
+      ? {}
+      : { resetsAt: DateTime.formatIso(DateTime.makeUnsafe(NOW + resetsInMs)) }),
     ...extra,
   };
 }
