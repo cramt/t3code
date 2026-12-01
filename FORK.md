@@ -126,6 +126,23 @@ adb install -r apps/mobile/android/app/build/outputs/apk/release/app-release.apk
 
 Checks: `vp test run src/features/managed-servers` in `apps/mobile`.
 
+### Quota-gated tasks
+
+**Intent.** A scheduled task that runs whenever provider quota would otherwise go unused, so long unattended work (batches that take hours) spends only what's spare and never what a busy week of hand-driven work needs. It replaces a timer outside T3 that read the quota and fired a webhook task.
+
+**The schedule.** `{ type: "quota", checkEveryMs, minWeeklySurplus, minSessionLeft }`. Every `checkEveryMs` (at least a minute) the server decides, and a run happens only when all of these hold:
+
+- **The project has no live top-level thread.** A run takes hours, and a second one would write into the same checkout. This is per project, not per task, so a person working in that project also holds it. It needs no record of which thread a task launched, so it survives restarts.
+- **The runs aren't dying at once.** Three top-level threads started within 30 minutes hold the task for 3 hours from the last start: something makes every run give up (a dirty tree a dead run left did it 45 times in six hours).
+- **The quota is ahead of pace.** Pace is per window: an account's weekly surplus is what's left minus the share of the week still to run, so idle nights bank surplus. The account judged is the one spent next, the one whose week resets soonest with more than 5% left: a reset-first hub sends new sessions there, and what it has left at its reset is lost. Its session (5-hour) window must have `minSessionLeft` left too. A window with no reset time hasn't started and reads as wholly left. Model-scoped weekly windows are ignored.
+- **No other quota task started this tick**, so the next decision reads quota that counts the run just started.
+
+The accounts are a usage hub's (`UsageLimitSources`, such as a CLIProxyAPI pool) for the task's provider driver, else the provider instance's own login. Both are refreshed before each decision, because background polling only runs while a client is connected, and an unattended server would otherwise judge stale readings. A held check moves `nextRunAt` on without touching the run status; the reason is logged ("Quota gate"). Run now ignores the gate.
+
+**How it is wired, so it can be rebuilt.** The pure decision is `apps/server/src/fork/quota/quotaVerdict.ts`; `QuotaGate.ts` gathers its inputs. `ScheduledTaskService.runDueTasks` asks the gate before a scheduled fire of a quota task, through `Effect.serviceOption`, so a server without the gate holds quota tasks instead of failing. `Schedule.ts` schedules the checks like an interval. The web and mobile editors show a quota task's thresholds read-only and save its schedule unchanged: it's meant to be declared, not edited by hand. No migration: the schedule is JSON in the existing column, and every gate input is either live or derived from threads.
+
+Checks: `vp test run src/fork/quota src/scheduledTasks` in `apps/server`.
+
 ## Ledger
 
 Every path that differs from `upstream/main`, grouped by feature.
@@ -209,3 +226,15 @@ Every path that differs from `upstream/main`, grouped by feature.
 - `apps/mobile/src/features/managed-servers/managedServersLogic.ts`
 - `apps/mobile/src/features/managed-servers/managedServersLogic.test.ts`
 - `apps/mobile/src/connection/platform.ts`: `managedServerRegistrations` as the platform connection source
+
+### Quota-gated tasks
+
+- `packages/contracts/src/scheduledTask.ts`: the `quota` schedule in both schedule unions
+- `apps/server/src/fork/quota/`
+- `apps/server/src/scheduledTasks/Schedule.ts`: a quota task's next check, and `isSameSchedule`
+- `apps/server/src/scheduledTasks/ScheduledTaskService.ts`: the gate before a scheduled fire of a quota task
+- `apps/server/src/orchestration-v2/runtimeLayer.ts`: `QuotaGate.layer` for the scheduled task service
+- `apps/web/src/components/settings/scheduledTasksSettings.logic.ts`: the quota label, draft mode and pass-through
+- `apps/web/src/components/settings/ScheduledTasksSettings.tsx`: the empty draft's `quota`, and the read-only thresholds
+- `apps/mobile/src/features/settings/scheduledTaskDraft.ts`: the quota draft mode and pass-through
+- `apps/mobile/src/features/settings/SettingsScheduledTasksRouteScreen.tsx`: the quota label and the read-only thresholds

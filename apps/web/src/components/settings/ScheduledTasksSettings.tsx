@@ -215,6 +215,7 @@ const EMPTY_DRAFT: DraftState = {
   coalesceWindowSeconds: "",
   filters: [],
   savedFilters: [],
+  quota: null,
 };
 
 function WebhookFiltersField({
@@ -2097,7 +2098,18 @@ function ScheduledTaskEditorForm({
             {/* A disabled task still saves, so keep its fields reachable for fixing. */}
             {draft.scheduleMode === "webhook" &&
             webhookDenial !== undefined &&
-            draft.enabled ? null : draft.scheduleMode === "webhook" ? (
+            draft.enabled ? null : draft.scheduleMode === "quota" && draft.quota !== null ? (
+              <p className="text-sm text-muted-foreground">
+                {gt(
+                  "Checks every {minutes} min and runs while the weekly surplus is at least {surplus} and {session} of the session is left, and the project has no live thread.",
+                  {
+                    minutes: Math.round(draft.quota.checkEveryMs / 60_000),
+                    surplus: draft.quota.minWeeklySurplus,
+                    session: draft.quota.minSessionLeft,
+                  },
+                )}
+              </p>
+            ) : draft.scheduleMode === "webhook" ? (
               <div className="space-y-4">
                 <WebhookEndpointField environmentId={environmentId} task={liveTask} />
                 <p className="text-xs text-muted-foreground">

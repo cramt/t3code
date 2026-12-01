@@ -190,12 +190,33 @@ const ScheduledTaskUpsertWebhookSchedule = Schema.Struct({
     "Run per webhook request. Prompt can use {{body.path}}, {{headers.name}}, {{query.name}}, {{body}}, {{request}}.",
 });
 
+/**
+ * Fork (FORK.md, "Quota-gated tasks"): checks every `checkEveryMs` and runs only while the provider
+ * quota the run would spend is ahead of pace, so otherwise-wasted quota does the work.
+ */
+const ScheduledTaskQuotaSchedule = Schema.Struct({
+  type: Schema.Literal("quota"),
+  checkEveryMs: ScheduledTaskIntervalMs.check(
+    Schema.isGreaterThanOrEqualTo(MIN_SCHEDULED_TASK_INTERVAL_MS),
+  ).annotate({ description: "How often to check. Min 60000." }),
+  minWeeklySurplus: Schema.Number.check(Schema.isBetween({ minimum: -1, maximum: 1 })).annotate({
+    description:
+      "Weekly quota left minus the share of the week still to run, for the account spent next. 0.1 is a tenth of a week ahead of pace.",
+  }),
+  minSessionLeft: Schema.Number.check(Schema.isBetween({ minimum: 0, maximum: 1 })).annotate({
+    description: "Share of that account's session (5-hour) window that must be left.",
+  }),
+}).annotate({
+  description: "Run whenever quota is ahead of pace and the project has no live thread.",
+});
+
 /** Accept legacy sub-minute schedules so users can still manage them. */
 export const ScheduledTaskSchedule = Schema.Union([
   ScheduledTaskIntervalSchedule,
   ScheduledTaskFixedTimeSchedule,
   ScheduledTaskOnceSchedule,
   ScheduledTaskWebhookSchedule,
+  ScheduledTaskQuotaSchedule,
 ]);
 export type ScheduledTaskSchedule = typeof ScheduledTaskSchedule.Type;
 
@@ -211,6 +232,7 @@ export const ScheduledTaskUpsertSchedule = Schema.Union([
   ScheduledTaskFixedTimeSchedule,
   ScheduledTaskOnceSchedule,
   ScheduledTaskUpsertWebhookSchedule,
+  ScheduledTaskQuotaSchedule,
 ]);
 export type ScheduledTaskUpsertSchedule = typeof ScheduledTaskUpsertSchedule.Type;
 

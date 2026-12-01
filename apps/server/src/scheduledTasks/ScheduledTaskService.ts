@@ -60,6 +60,7 @@ import * as SecretRequests from "../secrets/SecretRequests.ts";
 import * as ManagedPolicy from "../policy/ManagedPolicy.ts";
 import * as DueHint from "../scheduling/DueHint.ts";
 import * as Scheduler from "../scheduling/Scheduler.ts";
+import * as QuotaGate from "../fork/quota/QuotaGate.ts";
 import { latestRootProviderFailure } from "@t3tools/shared/orchestrationV2ThreadError";
 import { isMissedFixedTimeRun, isSameSchedule, nextScheduledRunAt } from "./Schedule.ts";
 import {
@@ -500,6 +501,8 @@ export const layer = Layer.effect(
     const scheduler = yield* Scheduler.Scheduler;
     const readWebhookOrigin = yield* ScheduledTaskWebhookOrigin;
     const managedPolicy = yield* ManagedPolicy.ManagedPolicy;
+    // Fork (FORK.md, "Quota-gated tasks"): optional, so servers and tests without it hold quota tasks.
+    const quotaGate = yield* Effect.serviceOption(QuotaGate.QuotaGate);
     const webhookPolicyOrganization = ManagedPolicy.deniedBy(managedPolicy, "webhookTasks");
     // Existing webhook tasks stay stored but report why they do not run.
     const webhookPolicyBlock =
@@ -1343,6 +1346,20 @@ export const layer = Layer.effect(
         const due = tasks.flatMap((task) =>
           task.nextRunAt === null ? [] : [{ task, dueAt: DateTime.makeUnsafe(task.nextRunAt) }],
         );
+        // Fork: one quota run a tick, so the next decision reads quota that counts this one.
+        let quotaStarted = false;
+        const runQuotaTask = Effect.fn("ScheduledTaskService.runQuotaTask")(function* (
+          task: ScheduledTask,
+        ) {
+          const decision = quotaStarted
+            ? { go: false, reason: "another quota task started this tick" }
+            : Option.isSome(quotaGate)
+              ? yield* quotaGate.value.decide(task)
+              : { go: false, reason: "this server has no quota gate" };
+          if (!decision.go) return yield* rescheduleMissedRun(task, now, decision.reason);
+          quotaStarted = true;
+          return yield* runTask(task, "scheduled");
+        });
         yield* Effect.forEach(
           due,
           ({ task, dueAt }) =>
@@ -1354,7 +1371,9 @@ export const layer = Layer.effect(
                     "missed",
                     "Missed a scheduled run because the server was not running at that time.",
                   )
-                : runTask(task, "scheduled"),
+                : task.schedule.type === "quota"
+                  ? runQuotaTask(task)
+                  : runTask(task, "scheduled"),
             ).pipe(
               Effect.catch((cause) =>
                 Effect.logWarning("Scheduled task run failed", { taskId: task.id, cause }),

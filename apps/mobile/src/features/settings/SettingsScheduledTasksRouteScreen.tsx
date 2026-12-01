@@ -132,6 +132,7 @@ function describeSchedule(
   locale: string,
 ): string {
   if (task.schedule.type === "webhook") return resolve(msg("On webhook"));
+  if (task.schedule.type === "quota") return resolve(msg("When quota allows"));
   if (task.schedule.type === "once") {
     const runAt = new Date(task.schedule.runAt);
     return resolve(
@@ -1194,7 +1195,18 @@ function TaskForm({
               }}
             />
           </View>
-          {draft.schedule.mode === "fixed_time" ? (
+          {draft.schedule.mode === "quota" && draft.schedule.quota !== null ? (
+            <Text className="border-t border-border-subtle px-4 py-3 text-sm text-foreground-muted">
+              {gt(
+                "Checks every {minutes} min and runs while the weekly surplus is at least {surplus} and {session} of the session is left, and the project has no live thread.",
+                {
+                  minutes: Math.round(draft.schedule.quota.checkEveryMs / 60_000),
+                  surplus: draft.schedule.quota.minWeeklySurplus,
+                  session: draft.schedule.quota.minSessionLeft,
+                },
+              )}
+            </Text>
+          ) : draft.schedule.mode === "fixed_time" ? (
             <>
               <Pressable
                 accessibilityRole="button"
