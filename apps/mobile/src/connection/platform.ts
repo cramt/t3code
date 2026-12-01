@@ -19,6 +19,7 @@ import Constants from "expo-constants";
 import * as Network from "expo-network";
 import { AppState } from "react-native";
 
+import { managedServerRegistrations } from "../features/managed-servers/managedServers";
 import { authClientMetadata } from "../lib/authClientMetadata";
 import * as Runtime from "../lib/runtime";
 import * as MobileStorage from "../persistence/mobile-storage";
@@ -255,7 +256,7 @@ const layerCapabilities = Layer.effectContext(
 const layerPlatformConnectionSource = Layer.succeed(
   PlatformConnectionSource.PlatformConnectionSource,
   PlatformConnectionSource.PlatformConnectionSource.of({
-    registrations: Stream.empty,
+    registrations: managedServerRegistrations,
   }),
 );
 

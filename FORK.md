@@ -111,6 +111,21 @@ adb install -r apps/mobile/android/app/build/outputs/apk/release/app-release.apk
 
 **Checks.** `vp test run src/features/car-mode` in `apps/mobile`. The Kotlin tests (Robolectric, SDK 26/33/36) need a prebuilt `apps/mobile/android`: `./gradlew -Porg.gradle.java.installations.fromEnv=JDK21 :t3-car-mode:testDebugUnitTest` from there. They cover the notification shape and the reply → inbox handoff.
 
+### Managed servers (Android)
+
+**Intent.** The Android app comes up already signed in to the user's own servers, declared from outside the app the way an MDM would, so a phone needs no pairing by hand. This is the mobile half of tailnet trust: the phone (or its Tailscale app's node) is one of the servers' `trustedClients`, so a declared server hands it a session without any secret on the phone. Builds without a declaration behave as upstream does.
+
+**Declaration.** The app's Android managed configuration (`RestrictionsManager`), key `servers`: a JSON array of `{ url, label? }`. An MDM sets it, or root writes it straight into `/data/system/users/0/res_com.t3tools.t3code.xml` (`<entry key="servers" type="s">…</entry>`). The app reads it once per start, so whoever changes it force-stops the app. An empty, missing or malformed value means no declared servers.
+
+**How it works, so it can be rebuilt.**
+
+- Upstream already has platform-managed environments: `PlatformConnectionSource.registrations` emits the full set, and the registry installs each one (taking over a saved environment with the same id), removes the ones that drop out, and refuses to let the user remove them. Desktop uses this for its local backends. Mobile's source was `Stream.empty`. The fork's source emits a `BearerConnectionRegistration` per declared server.
+- Each round, per declared server: read its `/.well-known/t3/environment` for the environment id and name, keep the cached session if it still works (`/api/auth/session`) and isn't inside its last 7 days, else mint one: `POST /api/auth/pairing-token` with no credential (tailnet trust answers it) and redeem the code at `/oauth/token` as a bearer session. Rounds run at start and every 5 minutes.
+- Each server's id, name and session are cached in secure storage and emitted before the first round, so the app lists its servers at once offline. A server that can't be reached keeps its last entry. A declared server that was never reached is left out until it is.
+- `modules/t3-managed-config` is the native bridge: `getString(key)` off `RestrictionsManager.getApplicationRestrictions()`.
+
+Checks: `vp test run src/features/managed-servers` in `apps/mobile`.
+
 ## Ledger
 
 Every path that differs from `upstream/main`, grouped by feature.
@@ -183,3 +198,14 @@ Every path that differs from `upstream/main`, grouped by feature.
 - `scripts/fork/build-android.ts`
 - `package.json`: the `fork:android` script
 - `flake.nix`: SDK 37 and build-tools 37.0.0 next to 36, ktlint, detekt, and `JDK21` for Robolectric
+
+### Managed servers (Android)
+
+- `apps/mobile/modules/t3-managed-config/expo-module.config.json`
+- `apps/mobile/modules/t3-managed-config/android/build.gradle`
+- `apps/mobile/modules/t3-managed-config/android/src/main/AndroidManifest.xml`
+- `apps/mobile/modules/t3-managed-config/android/src/main/java/expo/modules/t3managedconfig/T3ManagedConfigModule.kt`
+- `apps/mobile/src/features/managed-servers/managedServers.ts`
+- `apps/mobile/src/features/managed-servers/managedServersLogic.ts`
+- `apps/mobile/src/features/managed-servers/managedServersLogic.test.ts`
+- `apps/mobile/src/connection/platform.ts`: `managedServerRegistrations` as the platform connection source
