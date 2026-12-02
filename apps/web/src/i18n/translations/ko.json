@@ -17371,6 +17371,7 @@
     ["session"],
     " of the session is left, and the project has no live thread."
   ],
+  "65b8d8e0727a8067": ["At most one run every ", ["hours"], " h."],
   "8a6b42ce244990a8": [
     "Fetches every ",
     ["minutes"],

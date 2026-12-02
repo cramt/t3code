@@ -2082,6 +2082,9 @@ function ScheduledTaskEditorForm({
               draft.declared?.type === "quota" ? (
               <p className="text-sm text-muted-foreground">
                 {gt`Checks every ${{ minutes: Math.round(draft.declared.checkEveryMs / 60_000) }} min and runs while the weekly surplus is at least ${{ surplus: draft.declared.minWeeklySurplus }} and ${{ session: draft.declared.minSessionLeft }} of the session is left, and the project has no live thread.`}
+                {draft.declared.cooldownMs === undefined
+                  ? null
+                  : ` ${gt`At most one run every ${{ hours: Math.round((draft.declared.cooldownMs / 3_600_000) * 10) / 10 }} h.`}`}
               </p>
             ) : draft.scheduleMode === "upstream" && draft.declared?.type === "upstream" ? (
               <p className="text-sm text-muted-foreground">

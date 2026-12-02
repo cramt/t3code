@@ -217,6 +217,9 @@ const ScheduledTaskQuotaSchedule = Schema.Struct({
     description:
       "Free space needed on the project's checkout, the temp dir and the server's data dir. Default: not checked.",
   }),
+  cooldownMs: Schema.optional(
+    ScheduledTaskIntervalMs.check(Schema.isGreaterThanOrEqualTo(MIN_SCHEDULED_TASK_INTERVAL_MS)),
+  ).annotate({ description: "Min time between run starts. Default: none." }),
 }).annotate({
   description: "Run whenever quota is ahead of pace and the project has no live thread.",
 });

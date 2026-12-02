@@ -118,3 +118,20 @@ export function stallReason(createdAtMs: ReadonlyArray<number>, nowMs: number): 
     (nowMs - first) / 60_000,
   )} min ago; held 3h from the last start`;
 }
+
+/**
+ * Why a quota task is still cooling down, or null. Counted from the last run's start: the project
+ * hold already covers the run itself, so a cooldown shorter than a run adds nothing.
+ */
+export function cooldownReason(
+  lastRunAtMs: number | null,
+  cooldownMs: number | undefined,
+  nowMs: number,
+): string | null {
+  if (lastRunAtMs === null || cooldownMs === undefined) return null;
+  const leftMs = lastRunAtMs + cooldownMs - nowMs;
+  if (leftMs <= 0) return null;
+  return `cooling down: last run started ${Math.floor((nowMs - lastRunAtMs) / 60_000)} min ago, ${Math.ceil(
+    leftMs / 60_000,
+  )} min of the ${Math.round(cooldownMs / 60_000)} min cooldown left`;
+}

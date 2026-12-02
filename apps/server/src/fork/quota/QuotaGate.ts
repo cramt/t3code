@@ -15,7 +15,7 @@ import * as ProjectService from "../../project/ProjectService.ts";
 import * as ProviderRegistry from "../../provider/ProviderRegistry.ts";
 import * as UsageLimitSources from "../../usage/UsageLimitSources.ts";
 import * as ProjectHold from "../projectHold.ts";
-import { type QuotaAccount, quotaVerdict } from "./quotaVerdict.ts";
+import { cooldownReason, type QuotaAccount, quotaVerdict } from "./quotaVerdict.ts";
 
 class FreeSpaceError extends Schema.TaggedError<FreeSpaceError>()("FreeSpaceError", {
   path: Schema.String,
@@ -31,7 +31,7 @@ export interface QuotaDecision {
  * Decides whether a `quota` scheduled task runs now (FORK.md, "Quota-gated tasks"). A run is held
  * while its project has a live top-level thread (a run takes hours, and a second one would write
  * into the same checkout), while its last three runs all died at once, while a disk it writes to
- * is short of `minFreeGiB`, and while the quota it would spend isn't ahead of pace.
+ * is short of `minFreeGiB`, within `cooldownMs` of its last start, and while the quota it would spend isn't ahead of pace.
  */
 export class QuotaGate extends Context.Service<
   QuotaGate,
@@ -104,6 +104,12 @@ const make = Effect.gen(function* () {
   const decide = Effect.fn("QuotaGate.decide")(function* (task: ScheduledTask) {
     const schedule = task.schedule;
     if (schedule.type !== "quota") return { go: true, reason: "not quota-gated" };
+    const cooldown = cooldownReason(
+      task.lastRunAt === null ? null : Date.parse(task.lastRunAt),
+      schedule.cooldownMs,
+      yield* Clock.currentTimeMillis,
+    );
+    if (cooldown !== null) return { go: false, reason: cooldown };
     const hold = yield* projectHold(task).pipe(
       Effect.catch((cause) =>
         Effect.succeed(`could not list the project's threads (${String(cause)})`),

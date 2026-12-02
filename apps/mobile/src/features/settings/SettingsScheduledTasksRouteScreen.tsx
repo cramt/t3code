@@ -1186,6 +1186,9 @@ function TaskForm({
           {draft.schedule.mode === "quota" && draft.schedule.declared?.type === "quota" ? (
             <Text className="border-t border-border-subtle px-4 py-3 text-sm text-foreground-muted">
               {gt`Checks every ${{ minutes: Math.round(draft.schedule.declared.checkEveryMs / 60_000) }} min and runs while the weekly surplus is at least ${{ surplus: draft.schedule.declared.minWeeklySurplus }} and ${{ session: draft.schedule.declared.minSessionLeft }} of the session is left, and the project has no live thread.`}
+              {draft.schedule.declared.cooldownMs === undefined
+                ? null
+                : ` ${gt`At most one run every ${{ hours: Math.round((draft.schedule.declared.cooldownMs / 3_600_000) * 10) / 10 }} h.`}`}
             </Text>
           ) : draft.schedule.mode === "upstream" && draft.schedule.declared?.type === "upstream" ? (
             <Text className="border-t border-border-subtle px-4 py-3 text-sm text-foreground-muted">
