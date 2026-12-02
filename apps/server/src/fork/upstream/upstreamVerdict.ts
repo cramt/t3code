@@ -25,9 +25,21 @@ export function upstreamVerdict(state: UpstreamState): UpstreamVerdict {
   return { go: true, reason: `upstream ${head} has commits the base lacks` };
 }
 
-/** `upstream/main` → the remote to fetch and the full ref, or null when it names no remote. */
-export function parseRemoteRef(ref: string): { remote: string; ref: string } | null {
+/**
+ * `upstream/main` → the remote, the refspec that fetches only that branch (a remote can carry tens
+ * of thousands of pull request branches, and fetching them all outruns the check), and the full
+ * ref. Null when it names no remote.
+ */
+export function parseRemoteRef(
+  ref: string,
+): { remote: string; refspec: string; ref: string } | null {
   const slash = ref.indexOf("/");
   if (slash <= 0 || slash === ref.length - 1) return null;
-  return { remote: ref.slice(0, slash), ref: `refs/remotes/${ref}` };
+  const remote = ref.slice(0, slash);
+  const branch = ref.slice(slash + 1);
+  return {
+    remote,
+    refspec: `+refs/heads/${branch}:refs/remotes/${ref}`,
+    ref: `refs/remotes/${ref}`,
+  };
 }

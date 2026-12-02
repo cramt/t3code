@@ -19,7 +19,7 @@ export interface UpstreamDecision {
 
 /**
  * Decides whether an `upstream` scheduled task runs now (FORK.md, "Upstream-triggered tasks"):
- * fetches both refs' remotes in the project's checkout and runs once per upstream head the base
+ * fetches just the two branches in the project's checkout and runs once per upstream head the base
  * lacks, held like a quota task while the project has a live thread. The head a run started for is
  * kept in the state dir, one file per task, so a restart doesn't fire again on it.
  */
@@ -71,11 +71,15 @@ const make = Effect.gen(function* () {
     if (Option.isNone(project)) return { go: false, reason: "the project is gone" };
     const cwd = project.value.workspaceRoot;
 
-    for (const remote of new Set([upstream.remote, base.remote])) {
+    const refspecs = new Map<string, Array<string>>();
+    for (const { remote, refspec } of [upstream, base]) {
+      refspecs.set(remote, [...(refspecs.get(remote) ?? []), refspec]);
+    }
+    for (const [remote, specs] of refspecs) {
       const fetched = yield* git(
         cwd,
         "fetch",
-        ["fetch", "--quiet", "--no-tags", remote],
+        ["fetch", "--quiet", "--no-tags", remote, ...specs],
         FETCH_TIMEOUT_MS,
       );
       if (fetched.exitCode !== 0) {

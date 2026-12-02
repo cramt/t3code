@@ -148,7 +148,7 @@ Checks: `vp test run src/fork/quota src/scheduledTasks` in `apps/server`.
 
 **Intent.** A scheduled task that runs when an upstream branch has commits the fork lacks, so the fork's sync runs when there is something to merge, rather than on a timer that mostly finds nothing or lets a big merge pile up.
 
-**The schedule.** `{ type: "upstream", checkEveryMs, upstream, base }`, where `upstream` and `base` are remote-tracking refs in the project's checkout, written `<remote>/<branch>` (`upstream/main`, `origin/main`). Every `checkEveryMs` (at least a minute) the server fetches both remotes in the checkout and runs the task when all of these hold:
+**The schedule.** `{ type: "upstream", checkEveryMs, upstream, base }`, where `upstream` and `base` are remote-tracking refs in the project's checkout, written `<remote>/<branch>` (`upstream/main`, `origin/main`). Every `checkEveryMs` (at least a minute) the server fetches just those two branches in the checkout (a remote like upstream carries tens of thousands of pull request branches, and fetching them all outruns the check) and runs the task when all of these hold:
 
 - **`base` doesn't contain `upstream`'s head.** A sync someone already pushed holds it.
 - **The task hasn't run for that head yet.** A run that ends without merging leaves upstream ahead, and firing again on the same head would only repeat it; the next upstream commit retries. The head a run started for is kept in `<stateDir>/fork-upstream/<task id>`, so a restart doesn't fire again.

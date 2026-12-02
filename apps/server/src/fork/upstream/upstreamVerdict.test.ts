@@ -29,6 +29,7 @@ describe("parseRemoteRef", () => {
   it("splits the remote off at the first slash", () => {
     expect(parseRemoteRef("upstream/release/1.x")).toEqual({
       remote: "upstream",
+      refspec: "+refs/heads/release/1.x:refs/remotes/upstream/release/1.x",
       ref: "refs/remotes/upstream/release/1.x",
     });
   });
