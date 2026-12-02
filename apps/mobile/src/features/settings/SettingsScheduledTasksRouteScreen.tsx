@@ -1208,6 +1208,11 @@ function TaskForm({
                   session: draft.schedule.declared.minSessionLeft,
                 },
               )}
+              {draft.schedule.declared.cooldownMs === undefined
+                ? null
+                : ` ${gt("At most one run every {hours} h.", {
+                    hours: Math.round((draft.schedule.declared.cooldownMs / 3_600_000) * 10) / 10,
+                  })}`}
             </Text>
           ) : draft.schedule.mode === "upstream" && draft.schedule.declared?.type === "upstream" ? (
             <Text className="border-t border-border-subtle px-4 py-3 text-sm text-foreground-muted">

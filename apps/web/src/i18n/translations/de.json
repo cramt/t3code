@@ -10179,6 +10179,7 @@
   "297673223a27dbea": "Was soll der Agent bei jeder Ausführung tun?",
   "584c1f819fa0994e": "{webhookDenial} Stelle diese Aufgabe auf eine Uhrzeit oder ein Intervall um oder schalte sie aus, um sie zu speichern.",
   "573310e55ee3d906": "Checks every {minutes} min and runs while the weekly surplus is at least {surplus} and {session} of the session is left, and the project has no live thread.",
+  "8f9664a596952bf9": "At most one run every {hours} h.",
   "1a36b4e2902e5bd3": "Fetches every {minutes} min and runs once for each new head of {upstream} that {base} doesn't contain, while the project has no live thread.",
   "240f05be00adba61": "Jede Anfrage führt den Prompt aus. Verwende {bodyPath}, {headerName}, {queryName}, {body} oder {request} im Prompt; nur was er nennt, erreicht den Agenten.",
   "35392e3532a2d798": "Anfragen überspringen, die älter sind als",

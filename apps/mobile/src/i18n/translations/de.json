@@ -3788,6 +3788,7 @@
   "6bfb1a0c8f86cd79": "Einmal",
   "48997410c44f7d03": "Intervall",
   "573310e55ee3d906": "Checks every {minutes} min and runs while the weekly surplus is at least {surplus} and {session} of the session is left, and the project has no live thread.",
+  "8f9664a596952bf9": "At most one run every {hours} h.",
   "1a36b4e2902e5bd3": "Fetches every {minutes} min and runs once for each new head of {upstream} that {base} doesn't contain, while the project has no live thread.",
   "c4d24babc0c3056f": "Uhrzeit, {time} {zone}",
   "c59bf1e7072eb7d9": "Uhrzeit, {time}",

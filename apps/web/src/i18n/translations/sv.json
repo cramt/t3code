@@ -10185,6 +10185,7 @@
   "297673223a27dbea": "Vad ska agenten göra varje gång den här körs?",
   "584c1f819fa0994e": "{webhookDenial} Byt uppgiften till en tid eller ett intervall, eller stäng av den, för att spara den.",
   "573310e55ee3d906": "Checks every {minutes} min and runs while the weekly surplus is at least {surplus} and {session} of the session is left, and the project has no live thread.",
+  "8f9664a596952bf9": "At most one run every {hours} h.",
   "1a36b4e2902e5bd3": "Fetches every {minutes} min and runs once for each new head of {upstream} that {base} doesn't contain, while the project has no live thread.",
   "240f05be00adba61": "Varje begäran kör prompten. Använd {bodyPath}, {headerName}, {queryName}, {body} eller {request} i prompten; bara det den nämner når agenten.",
   "35392e3532a2d798": "Hoppa över begäranden äldre än",

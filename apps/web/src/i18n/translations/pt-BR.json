@@ -10177,6 +10177,7 @@
   "297673223a27dbea": "O que o agente deve fazer a cada execução?",
   "584c1f819fa0994e": "{webhookDenial} Mude esta tarefa para um horário ou intervalo, ou desative-a, para salvá-la.",
   "573310e55ee3d906": "Checks every {minutes} min and runs while the weekly surplus is at least {surplus} and {session} of the session is left, and the project has no live thread.",
+  "8f9664a596952bf9": "At most one run every {hours} h.",
   "1a36b4e2902e5bd3": "Fetches every {minutes} min and runs once for each new head of {upstream} that {base} doesn't contain, while the project has no live thread.",
   "240f05be00adba61": "Cada requisição executa o prompt. Use {bodyPath}, {headerName}, {queryName}, {body} ou {request} no prompt; só o que ele nomeia chega ao agente.",
   "35392e3532a2d798": "Ignorar requisições com mais de",

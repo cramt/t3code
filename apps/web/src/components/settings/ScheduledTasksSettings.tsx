@@ -2109,6 +2109,11 @@ function ScheduledTaskEditorForm({
                     session: draft.declared.minSessionLeft,
                   },
                 )}
+                {draft.declared.cooldownMs === undefined
+                  ? null
+                  : ` ${gt("At most one run every {hours} h.", {
+                      hours: Math.round((draft.declared.cooldownMs / 3_600_000) * 10) / 10,
+                    })}`}
               </p>
             ) : draft.scheduleMode === "upstream" && draft.declared?.type === "upstream" ? (
               <p className="text-sm text-muted-foreground">

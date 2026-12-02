@@ -10134,6 +10134,7 @@
   "297673223a27dbea": "실행될 때마다 에이전트가 무엇을 해야 하나요?",
   "584c1f819fa0994e": "{webhookDenial} 저장하려면 이 작업을 시간 또는 간격으로 바꾸거나 끄세요.",
   "573310e55ee3d906": "Checks every {minutes} min and runs while the weekly surplus is at least {surplus} and {session} of the session is left, and the project has no live thread.",
+  "8f9664a596952bf9": "At most one run every {hours} h.",
   "1a36b4e2902e5bd3": "Fetches every {minutes} min and runs once for each new head of {upstream} that {base} doesn't contain, while the project has no live thread.",
   "240f05be00adba61": "요청마다 프롬프트를 실행합니다. 프롬프트에서 {bodyPath}, {headerName}, {queryName}, {body} 또는 {request}를 사용하세요. 지정한 항목만 에이전트에 전달됩니다.",
   "35392e3532a2d798": "다음보다 오래된 요청 건너뛰기",

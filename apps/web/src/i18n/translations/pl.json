@@ -10186,6 +10186,7 @@
   "297673223a27dbea": "Co agent ma robić przy każdym uruchomieniu?",
   "584c1f819fa0994e": "{webhookDenial} Przełącz to zadanie na godzinę lub interwał albo je wyłącz, aby je zapisać.",
   "573310e55ee3d906": "Checks every {minutes} min and runs while the weekly surplus is at least {surplus} and {session} of the session is left, and the project has no live thread.",
+  "8f9664a596952bf9": "At most one run every {hours} h.",
   "1a36b4e2902e5bd3": "Fetches every {minutes} min and runs once for each new head of {upstream} that {base} doesn't contain, while the project has no live thread.",
   "240f05be00adba61": "Każde żądanie uruchamia prompt. Użyj w prompcie {bodyPath}, {headerName}, {queryName}, {body} lub {request}; do agenta trafia tylko to, co wskażesz.",
   "35392e3532a2d798": "Pomiń żądania starsze niż",

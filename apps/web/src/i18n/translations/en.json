@@ -10186,6 +10186,7 @@
   "297673223a27dbea": "What should the agent do each time this runs?",
   "584c1f819fa0994e": "{webhookDenial} Switch this task to a time or an interval, or turn it off, to save it.",
   "573310e55ee3d906": "Checks every {minutes} min and runs while the weekly surplus is at least {surplus} and {session} of the session is left, and the project has no live thread.",
+  "8f9664a596952bf9": "At most one run every {hours} h.",
   "1a36b4e2902e5bd3": "Fetches every {minutes} min and runs once for each new head of {upstream} that {base} doesn't contain, while the project has no live thread.",
   "240f05be00adba61": "Each request runs the prompt. Use {bodyPath}, {headerName}, {queryName}, {body} or {request} in the prompt; only what it names reaches the agent.",
   "35392e3532a2d798": "Skip requests older than",

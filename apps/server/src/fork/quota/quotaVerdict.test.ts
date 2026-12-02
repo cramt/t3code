@@ -2,7 +2,7 @@ import type { ServerProviderUsageWindow } from "@t3tools/contracts";
 import { describe, expect, it } from "@effect/vitest";
 import * as DateTime from "effect/DateTime";
 
-import { type QuotaAccount, quotaVerdict, stallReason } from "./quotaVerdict.ts";
+import { cooldownReason, type QuotaAccount, quotaVerdict, stallReason } from "./quotaVerdict.ts";
 
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
@@ -137,5 +137,19 @@ describe("stallReason", () => {
   it("doesn't hold for runs that took their time, or fewer than three", () => {
     expect(stallReason([NOW - HOUR, NOW - 2 * HOUR, NOW - 3 * HOUR], NOW)).toBeNull();
     expect(stallReason([NOW - 60_000, NOW - 120_000], NOW)).toBeNull();
+  });
+});
+
+describe("cooldownReason", () => {
+  it("holds until the cooldown has passed since the last start", () => {
+    expect(cooldownReason(NOW - HOUR, 6 * HOUR, NOW)).toMatch(
+      /started 60 min ago, 300 min of the 360 min cooldown left/,
+    );
+    expect(cooldownReason(NOW - 6 * HOUR, 6 * HOUR, NOW)).toBeNull();
+  });
+
+  it("doesn't hold a task that never ran or has no cooldown", () => {
+    expect(cooldownReason(null, 6 * HOUR, NOW)).toBeNull();
+    expect(cooldownReason(NOW - 60_000, undefined, NOW)).toBeNull();
   });
 });
