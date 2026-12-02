@@ -1,10 +1,8 @@
 // @effect-diagnostics nodeBuiltinImport:off
 // Effect's FileSystem has no statfs, which the free-space check needs.
 import type { ScheduledTask } from "@t3tools/contracts";
-import { backgroundWorkHoldsCompletion } from "@t3tools/shared/orchestrationV2PendingBackgroundWork";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
-import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
@@ -13,11 +11,11 @@ import * as NodeFSP from "node:fs/promises";
 import * as NodeOS from "node:os";
 
 import * as ServerConfig from "../../config.ts";
-import * as ThreadManagementService from "../../orchestration-v2/ThreadManagementService.ts";
 import * as ProjectService from "../../project/ProjectService.ts";
 import * as ProviderRegistry from "../../provider/ProviderRegistry.ts";
 import * as UsageLimitSources from "../../usage/UsageLimitSources.ts";
-import { type QuotaAccount, quotaVerdict, stallReason } from "./quotaVerdict.ts";
+import * as ProjectHold from "../projectHold.ts";
+import { type QuotaAccount, quotaVerdict } from "./quotaVerdict.ts";
 
 class FreeSpaceError extends Schema.TaggedError<FreeSpaceError>()("FreeSpaceError", {
   path: Schema.String,
@@ -45,7 +43,7 @@ export class QuotaGate extends Context.Service<
 const make = Effect.gen(function* () {
   const providers = yield* ProviderRegistry.ProviderRegistry;
   const sources = yield* UsageLimitSources.UsageLimitSources;
-  const threads = yield* ThreadManagementService.ThreadManagementService;
+  const projectHold = yield* ProjectHold.make;
   const projects = yield* ProjectService.ProjectService;
   const config = yield* ServerConfig.ServerConfig;
 
@@ -71,33 +69,6 @@ const make = Effect.gen(function* () {
       }
     }
     return null;
-  });
-
-  const projectHold = Effect.fn("QuotaGate.projectHold")(function* (task: ScheduledTask) {
-    const entries = yield* threads.listProjectThreads({
-      projectId: task.projectId,
-      includeSubagents: false,
-    });
-    if (entries.length === 0) return null;
-    const snapshot = yield* threads.getShellSnapshot({
-      location: "active",
-      threadIds: entries.map((entry) => entry.id),
-    });
-    // The same liveness the thread list reports: a turn in flight, or awaited background work.
-    const live = snapshot.threads.filter(
-      (shell) =>
-        shell.activityRunStatus != null ||
-        (shell.status !== "failed" &&
-          backgroundWorkHoldsCompletion(shell.pendingBackgroundTasks ?? [])),
-    );
-    if (live.length > 0) {
-      return `the project has a live thread (${live.map((shell) => shell.title).join(", ")})`;
-    }
-    const nowMs = yield* Clock.currentTimeMillis;
-    return stallReason(
-      snapshot.threads.map((shell) => DateTime.toEpochMillis(shell.createdAt)),
-      nowMs,
-    );
   });
 
   /**

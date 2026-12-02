@@ -221,6 +221,20 @@ const ScheduledTaskQuotaSchedule = Schema.Struct({
   description: "Run whenever quota is ahead of pace and the project has no live thread.",
 });
 
+/**
+ * Fork (FORK.md, "Upstream-triggered tasks"): checks every `checkEveryMs` and runs once per new
+ * head of `upstream` that `base` doesn't contain yet, so a fork's sync runs when there's something
+ * to merge.
+ */
+const ScheduledTaskUpstreamSchedule = Schema.Struct({
+  type: Schema.Literal("upstream"),
+  checkEveryMs: ScheduledTaskIntervalMs.check(
+    Schema.isGreaterThanOrEqualTo(MIN_SCHEDULED_TASK_INTERVAL_MS),
+  ),
+  upstream: TrimmedNonEmptyString.annotate({ description: "upstream/main" }),
+  base: TrimmedNonEmptyString.annotate({ description: "origin/main" }),
+}).annotate({ description: "Run once per new upstream head the base lacks." });
+
 /** Accept legacy sub-minute schedules so users can still manage them. */
 export const ScheduledTaskSchedule = Schema.Union([
   ScheduledTaskIntervalSchedule,
@@ -228,6 +242,7 @@ export const ScheduledTaskSchedule = Schema.Union([
   ScheduledTaskOnceSchedule,
   ScheduledTaskWebhookSchedule,
   ScheduledTaskQuotaSchedule,
+  ScheduledTaskUpstreamSchedule,
 ]);
 export type ScheduledTaskSchedule = typeof ScheduledTaskSchedule.Type;
 
@@ -244,6 +259,7 @@ export const ScheduledTaskUpsertSchedule = Schema.Union([
   ScheduledTaskOnceSchedule,
   ScheduledTaskUpsertWebhookSchedule,
   ScheduledTaskQuotaSchedule,
+  ScheduledTaskUpstreamSchedule,
 ]);
 export type ScheduledTaskUpsertSchedule = typeof ScheduledTaskUpsertSchedule.Type;
 

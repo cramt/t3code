@@ -53,9 +53,13 @@ export function scheduledTaskDefaultModel(
 }
 
 export type ScheduleDraft = {
-  readonly mode: "fixed_time" | "once" | "interval" | "webhook" | "quota";
+  readonly mode: "fixed_time" | "once" | "interval" | "webhook" | "quota" | "upstream";
   /** Fork (FORK.md, "Quota-gated tasks"): declared, not edited here, so it's kept as it was. */
-  readonly quota: Extract<ScheduledTaskUpsertSchedule, { readonly type: "quota" }> | null;
+  /** Fork (FORK.md, "Quota-gated tasks", "Upstream-triggered tasks"): declared, kept as it was. */
+  readonly declared: Extract<
+    ScheduledTaskUpsertSchedule,
+    { readonly type: "quota" } | { readonly type: "upstream" }
+  > | null;
   readonly timeOfDay: string;
   /** ISO time for a one-time run. Empty until the user picks the "Once" mode. */
   readonly runAt: string;
@@ -84,13 +88,14 @@ export const DEFAULT_SCHEDULE: ScheduleDraft = {
   coalesceWindowSeconds: "",
   filters: [],
   savedFilters: [],
-  quota: null,
+  declared: null,
 };
 
 export function scheduleDraftForTask(task: Pick<ScheduledTask, "schedule">): ScheduleDraft {
   switch (task.schedule.type) {
     case "quota":
-      return { ...DEFAULT_SCHEDULE, mode: "quota", quota: task.schedule };
+    case "upstream":
+      return { ...DEFAULT_SCHEDULE, mode: task.schedule.type, declared: task.schedule };
     case "fixed_time":
       return {
         ...DEFAULT_SCHEDULE,
@@ -133,7 +138,7 @@ export function parseIntervalMinutes(value: string): number {
 }
 
 export function scheduleFromDraft(draft: ScheduleDraft): ScheduledTaskUpsertSchedule | null {
-  if (draft.mode === "quota") return draft.quota;
+  if (draft.mode === "quota" || draft.mode === "upstream") return draft.declared;
   if (draft.mode === "webhook") {
     const maxDeliveryAgeMinutes = parseMaxDeliveryAge(draft.maxDeliveryAgeMinutes);
     if (maxDeliveryAgeMinutes === undefined) return null;

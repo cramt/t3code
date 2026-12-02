@@ -215,7 +215,7 @@ const EMPTY_DRAFT: DraftState = {
   coalesceWindowSeconds: "",
   filters: [],
   savedFilters: [],
-  quota: null,
+  declared: null,
 };
 
 function WebhookFiltersField({
@@ -2098,14 +2098,26 @@ function ScheduledTaskEditorForm({
             {/* A disabled task still saves, so keep its fields reachable for fixing. */}
             {draft.scheduleMode === "webhook" &&
             webhookDenial !== undefined &&
-            draft.enabled ? null : draft.scheduleMode === "quota" && draft.quota !== null ? (
+            draft.enabled ? null : draft.scheduleMode === "quota" &&
+              draft.declared?.type === "quota" ? (
               <p className="text-sm text-muted-foreground">
                 {gt(
                   "Checks every {minutes} min and runs while the weekly surplus is at least {surplus} and {session} of the session is left, and the project has no live thread.",
                   {
-                    minutes: Math.round(draft.quota.checkEveryMs / 60_000),
-                    surplus: draft.quota.minWeeklySurplus,
-                    session: draft.quota.minSessionLeft,
+                    minutes: Math.round(draft.declared.checkEveryMs / 60_000),
+                    surplus: draft.declared.minWeeklySurplus,
+                    session: draft.declared.minSessionLeft,
+                  },
+                )}
+              </p>
+            ) : draft.scheduleMode === "upstream" && draft.declared?.type === "upstream" ? (
+              <p className="text-sm text-muted-foreground">
+                {gt(
+                  "Fetches every {minutes} min and runs once for each new head of {upstream} that {base} doesn't contain, while the project has no live thread.",
+                  {
+                    minutes: Math.round(draft.declared.checkEveryMs / 60_000),
+                    upstream: draft.declared.upstream,
+                    base: draft.declared.base,
                   },
                 )}
               </p>

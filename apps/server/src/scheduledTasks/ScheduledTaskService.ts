@@ -61,6 +61,7 @@ import * as ManagedPolicy from "../policy/ManagedPolicy.ts";
 import * as DueHint from "../scheduling/DueHint.ts";
 import * as Scheduler from "../scheduling/Scheduler.ts";
 import * as QuotaGate from "../fork/quota/QuotaGate.ts";
+import * as UpstreamGate from "../fork/upstream/UpstreamGate.ts";
 import { latestRootProviderFailure } from "@t3tools/shared/orchestrationV2ThreadError";
 import { isMissedFixedTimeRun, isSameSchedule, nextScheduledRunAt } from "./Schedule.ts";
 import {
@@ -503,6 +504,8 @@ export const layer = Layer.effect(
     const managedPolicy = yield* ManagedPolicy.ManagedPolicy;
     // Fork (FORK.md, "Quota-gated tasks"): optional, so servers and tests without it hold quota tasks.
     const quotaGate = yield* Effect.serviceOption(QuotaGate.QuotaGate);
+    // Fork (FORK.md, "Upstream-triggered tasks"): likewise optional.
+    const upstreamGate = yield* Effect.serviceOption(UpstreamGate.UpstreamGate);
     // A folder that is not a Git repository, Scratch included, cannot hold a worktree.
     // Checked at fire time too: rows saved before this fallback, or whose folder has
     // since stopped being a repository, still carry a worktree strategy. Selected tracked
@@ -1375,6 +1378,15 @@ export const layer = Layer.effect(
           quotaStarted = true;
           return yield* runTask(task, "scheduled");
         });
+        const runUpstreamTask = Effect.fn("ScheduledTaskService.runUpstreamTask")(function* (
+          task: ScheduledTask,
+        ) {
+          const decision = Option.isSome(upstreamGate)
+            ? yield* upstreamGate.value.decide(task)
+            : { go: false, reason: "this server has no upstream gate" };
+          if (!decision.go) return yield* rescheduleMissedRun(task, now, decision.reason);
+          return yield* runTask(task, "scheduled");
+        });
         yield* Effect.forEach(
           due,
           ({ task, dueAt }) =>
@@ -1388,7 +1400,9 @@ export const layer = Layer.effect(
                   )
                 : task.schedule.type === "quota"
                   ? runQuotaTask(task)
-                  : runTask(task, "scheduled"),
+                  : task.schedule.type === "upstream"
+                    ? runUpstreamTask(task)
+                    : runTask(task, "scheduled"),
             ).pipe(
               Effect.catch((cause) =>
                 Effect.logWarning("Scheduled task run failed", { taskId: task.id, cause }),

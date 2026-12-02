@@ -144,6 +144,22 @@ The accounts are a usage hub's (`UsageLimitSources`, such as a CLIProxyAPI pool)
 
 Checks: `vp test run src/fork/quota src/scheduledTasks` in `apps/server`.
 
+### Upstream-triggered tasks
+
+**Intent.** A scheduled task that runs when an upstream branch has commits the fork lacks, so the fork's sync runs when there is something to merge, rather than on a timer that mostly finds nothing or lets a big merge pile up.
+
+**The schedule.** `{ type: "upstream", checkEveryMs, upstream, base }`, where `upstream` and `base` are remote-tracking refs in the project's checkout, written `<remote>/<branch>` (`upstream/main`, `origin/main`). Every `checkEveryMs` (at least a minute) the server fetches both remotes in the checkout and runs the task when all of these hold:
+
+- **`base` doesn't contain `upstream`'s head.** A sync someone already pushed holds it.
+- **The task hasn't run for that head yet.** A run that ends without merging leaves upstream ahead, and firing again on the same head would only repeat it; the next upstream commit retries. The head a run started for is kept in `<stateDir>/fork-upstream/<task id>`, so a restart doesn't fire again.
+- **The project has no live top-level thread, and its runs aren't dying at once**: the same project hold as quota tasks.
+
+A failed fetch or a missing ref holds the check with its reason logged ("Upstream gate"). Run now ignores the gate.
+
+**How it is wired, so it can be rebuilt.** The pure decision is `apps/server/src/fork/upstream/upstreamVerdict.ts`; `UpstreamGate.ts` fetches through `VcsProcess` and reads the refs. The project hold is shared with the quota gate in `apps/server/src/fork/projectHold.ts`. `ScheduledTaskService.runDueTasks` asks the gate like the quota gate, `Schedule.ts` schedules the checks like an interval, and the web and mobile editors show it read-only and save it unchanged (their `declared` draft field holds either kind).
+
+Checks: `vp test run src/fork src/scheduledTasks` in `apps/server`.
+
 ## Ledger
 
 Every path that differs from `upstream/main`, grouped by feature.
@@ -232,10 +248,26 @@ Every path that differs from `upstream/main`, grouped by feature.
 
 - `packages/contracts/src/scheduledTask.ts`: the `quota` schedule in both schedule unions
 - `apps/server/src/fork/quota/`
+- `apps/server/src/fork/projectHold.ts`: the project hold, shared with upstream-triggered tasks
 - `apps/server/src/scheduledTasks/Schedule.ts`: a quota task's next check, and `isSameSchedule`
 - `apps/server/src/scheduledTasks/ScheduledTaskService.ts`: the gate before a scheduled fire of a quota task
 - `apps/server/src/orchestration-v2/runtimeLayer.ts`: `QuotaGate.layer` for the scheduled task service
 - `apps/web/src/components/settings/scheduledTasksSettings.logic.ts`: the quota label, draft mode and pass-through
-- `apps/web/src/components/settings/ScheduledTasksSettings.tsx`: the empty draft's `quota`, and the read-only thresholds
+- `apps/web/src/components/settings/ScheduledTasksSettings.tsx`: the empty draft's `declared`, and the read-only thresholds
 - `apps/mobile/src/features/settings/scheduledTaskDraft.ts`: the quota draft mode and pass-through
 - `apps/mobile/src/features/settings/SettingsScheduledTasksRouteScreen.tsx`: the quota label and the read-only thresholds
+
+### Upstream-triggered tasks
+
+- `packages/contracts/src/scheduledTask.ts`: the `upstream` schedule in both schedule unions
+- `apps/server/src/fork/upstream/`
+- `apps/server/src/fork/projectHold.ts`
+- `apps/server/src/scheduledTasks/Schedule.ts`: an upstream task's next check, and `isSameSchedule`
+- `apps/server/src/scheduledTasks/ScheduledTaskService.ts`: the gate before a scheduled fire of an upstream task
+- `apps/server/src/orchestration-v2/runtimeLayer.ts`: `UpstreamGate.layer` for the scheduled task service
+- `apps/web/src/components/settings/scheduledTasksSettings.logic.ts`: the upstream label, draft mode, and `DeclaredSchedule`
+- `apps/web/src/components/settings/ScheduledTasksSettings.tsx`: the read-only upstream description
+- `apps/mobile/src/features/settings/scheduledTaskDraft.ts`: the upstream draft mode and pass-through
+- `apps/mobile/src/features/settings/SettingsScheduledTasksRouteScreen.tsx`: the upstream label and the read-only description
+- `apps/web/src/i18n/translations/`, `apps/mobile/src/i18n/translations/`: its strings
+- `apps/server/src/provider/agentContextBudget.json`: the larger MCP tool list

@@ -133,6 +133,9 @@ function describeSchedule(
 ): string {
   if (task.schedule.type === "webhook") return resolve(msg("On webhook"));
   if (task.schedule.type === "quota") return resolve(msg("When quota allows"));
+  if (task.schedule.type === "upstream") {
+    return resolve(msg("On new commits in {ref}", { ref: task.schedule.upstream }));
+  }
   if (task.schedule.type === "once") {
     const runAt = new Date(task.schedule.runAt);
     return resolve(
@@ -1195,14 +1198,25 @@ function TaskForm({
               }}
             />
           </View>
-          {draft.schedule.mode === "quota" && draft.schedule.quota !== null ? (
+          {draft.schedule.mode === "quota" && draft.schedule.declared?.type === "quota" ? (
             <Text className="border-t border-border-subtle px-4 py-3 text-sm text-foreground-muted">
               {gt(
                 "Checks every {minutes} min and runs while the weekly surplus is at least {surplus} and {session} of the session is left, and the project has no live thread.",
                 {
-                  minutes: Math.round(draft.schedule.quota.checkEveryMs / 60_000),
-                  surplus: draft.schedule.quota.minWeeklySurplus,
-                  session: draft.schedule.quota.minSessionLeft,
+                  minutes: Math.round(draft.schedule.declared.checkEveryMs / 60_000),
+                  surplus: draft.schedule.declared.minWeeklySurplus,
+                  session: draft.schedule.declared.minSessionLeft,
+                },
+              )}
+            </Text>
+          ) : draft.schedule.mode === "upstream" && draft.schedule.declared?.type === "upstream" ? (
+            <Text className="border-t border-border-subtle px-4 py-3 text-sm text-foreground-muted">
+              {gt(
+                "Fetches every {minutes} min and runs once for each new head of {upstream} that {base} doesn't contain, while the project has no live thread.",
+                {
+                  minutes: Math.round(draft.schedule.declared.checkEveryMs / 60_000),
+                  upstream: draft.schedule.declared.upstream,
+                  base: draft.schedule.declared.base,
                 },
               )}
             </Text>

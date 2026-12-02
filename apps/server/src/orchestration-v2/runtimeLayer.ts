@@ -66,6 +66,7 @@ import * as ThreadForkService from "./ThreadForkService.ts";
 import * as TurnItemPositionStore from "./TurnItemPositionStore.ts";
 import * as ScheduledTaskService from "../scheduledTasks/ScheduledTaskService.ts";
 import * as QuotaGate from "../fork/quota/QuotaGate.ts";
+import * as UpstreamGate from "../fork/upstream/UpstreamGate.ts";
 import * as SecretRequests from "../secrets/SecretRequests.ts";
 import * as FeedbackStore from "../feedback/FeedbackStore.ts";
 import * as WorkspaceFolders from "../workspace/WorkspaceFolders.ts";
@@ -350,6 +351,11 @@ const layerScheduledTaskProvided = ScheduledTaskService.layer.pipe(
       layerThreadManagementProvided,
       // Fork (FORK.md, "Quota-gated tasks").
       QuotaGate.layer.pipe(
+        Layer.provide(layerThreadManagementProvided),
+        Layer.provide(layerProjectService),
+      ),
+      // Fork (FORK.md, "Upstream-triggered tasks").
+      UpstreamGate.layer.pipe(
         Layer.provide(layerThreadManagementProvided),
         Layer.provide(layerProjectService),
       ),

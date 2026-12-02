@@ -57,6 +57,9 @@ export function scheduleLabel(
 ): string {
   if (schedule.type === "webhook") return resolve(msg("On webhook"));
   if (schedule.type === "quota") return resolve(msg("When quota allows"));
+  if (schedule.type === "upstream") {
+    return resolve(msg("On new commits in {ref}", { ref: schedule.upstream }));
+  }
   if (schedule.type === "once") {
     return resolve(
       msg("Once, {time}", { time: formatDateTimeTimestamp(schedule.runAt, timestampFormat) }),
@@ -122,7 +125,13 @@ export function validateScheduledTasksSearch(raw: Record<string, unknown>): {
   };
 }
 
-export type ScheduleMode = "fixed" | "once" | "interval" | "webhook" | "quota";
+export type ScheduleMode = "fixed" | "once" | "interval" | "webhook" | "quota" | "upstream";
+
+/** Fork (FORK.md, "Quota-gated tasks", "Upstream-triggered tasks"): schedules that are declared, not edited here. */
+export type DeclaredSchedule = Extract<
+  ScheduledTaskSchedule,
+  { readonly type: "quota" } | { readonly type: "upstream" }
+>;
 export type WorkspaceMode = "root" | "worktree" | "existing_worktree";
 
 export interface DraftState {
@@ -163,8 +172,8 @@ export interface DraftState {
   readonly filters: ReadonlyArray<WebhookFilterDraft>;
   /** The filter rows the form opened with. */
   readonly savedFilters: ReadonlyArray<WebhookFilterDraft>;
-  /** Fork (FORK.md, "Quota-gated tasks"): declared, not edited here, so it's kept as it was. */
-  readonly quota: Extract<ScheduledTaskSchedule, { readonly type: "quota" }> | null;
+  /** Kept as it was: a declared schedule has no editor. */
+  readonly declared: DeclaredSchedule | null;
 }
 
 export const WEBHOOK_SIGNATURE_DEFAULTS = {
@@ -253,7 +262,7 @@ export function webhookDeliveryLabel(
 }
 
 export function scheduleFromDraft(draft: DraftState): ScheduledTaskUpsertSchedule | null {
-  if (draft.scheduleMode === "quota") return draft.quota;
+  if (draft.scheduleMode === "quota" || draft.scheduleMode === "upstream") return draft.declared;
   if (scheduleDraftErrors(draft).length > 0) return null;
   if (draft.scheduleMode === "once") {
     const saved = draft.savedRunAt ? new Date(draft.savedRunAt) : null;
@@ -380,7 +389,7 @@ export function taskToDraft(task: ScheduledTask): DraftState {
         : "",
     filters,
     savedFilters: filters,
-    quota: schedule.type === "quota" ? schedule : null,
+    declared: schedule.type === "quota" || schedule.type === "upstream" ? schedule : null,
   };
 }
 
