@@ -14,9 +14,7 @@ export function SenderNameSettingsRow() {
   return (
     <SettingsRow
       {...searchableSetting("sender-name")}
-      description={gt(
-        "Shown on the messages you send, to the agent and to everyone else on the same server. Leave empty if you're the only one.",
-      )}
+      description={gt`Shown on the messages you send, to the agent and to everyone else on the same server. Leave empty if you're the only one.`}
       control={
         <DraftInput
           size="sm"
@@ -24,8 +22,8 @@ export function SenderNameSettingsRow() {
           value={settings.senderName}
           onCommit={(next) => updateSettings({ senderName: next.trim() })}
           maxLength={GUEST_NAME_MAX_LENGTH}
-          placeholder={gt("No name")}
-          aria-label={gt("Your name")}
+          placeholder={gt`No name`}
+          aria-label={gt`Your name`}
         />
       }
     />

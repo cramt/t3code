@@ -28,11 +28,11 @@ export function SenderNameSection() {
 
   return (
     <>
-      <SettingsSection title={gt("Your name")}>
+      <SettingsSection title={gt`Your name`}>
         <View className="px-4 py-3">
           <TextInput
-            accessibilityLabel={gt("Your name")}
-            placeholder={gt("No name")}
+            accessibilityLabel={gt`Your name`}
+            placeholder={gt`No name`}
             autoCorrect={false}
             editable={saved !== null}
             maxLength={GUEST_NAME_MAX_LENGTH}

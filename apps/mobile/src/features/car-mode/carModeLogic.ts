@@ -67,12 +67,7 @@ function spokenQuestion(question: ThreadUserInputQuestion, resolve: typeof m): s
   const options = question.options.map((option) => option.label);
   return options.length === 0
     ? question.question
-    : resolve(
-        msg("{question} Options: {options}.", {
-          question: question.question,
-          options: options.join(", "),
-        }),
-      );
+    : resolve(msg`${{ question: question.question }} Options: ${{ options: options.join(", ") }}.`);
 }
 
 /** What the car reads for an announcement. `requests` is null until the thread's detail loads. */
@@ -89,13 +84,13 @@ export function carMessageText(
     case "failed": {
       const error = shell.runtime?.lastError;
       return error
-        ? resolve(msg("The turn failed: {error}", { error: speakableText(error, 200) }))
+        ? resolve(msg`The turn failed: ${{ error: speakableText(error, 200) }}`)
         : resolve(msg("The turn failed."));
     }
     case "approval": {
       const detail = requests?.approvals[0]?.detail;
       const ask = detail
-        ? resolve(msg("Needs approval: {detail}", { detail: speakableText(detail, 200) }))
+        ? resolve(msg`Needs approval: ${{ detail: speakableText(detail, 200) }}`)
         : resolve(msg("Needs your approval."));
       return `${ask} ${resolve(msg("Say yes to approve, or say what to do instead."))}`;
     }

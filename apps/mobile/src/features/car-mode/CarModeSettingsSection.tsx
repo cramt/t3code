@@ -35,22 +35,20 @@ export function CarModeSettingsSection() {
     if (permission._tag === "Failure") {
       const error = squashAtomCommandFailure(permission);
       Dialog.alert(
-        gt("Car mode unavailable"),
+        gt`Car mode unavailable`,
         error instanceof Error
           ? (errorDisplayMessage(error, m) ?? error.message)
-          : gt("Could not request notification permission."),
+          : gt`Could not request notification permission.`,
       );
       return;
     }
     if (permission.value.type !== "granted") {
       Dialog.alert(
-        gt("Notification permission needed"),
-        gt("{product} reads agent updates from notifications. Enable them in system Settings.", {
-          product: "Android Auto",
-        }),
+        gt`Notification permission needed`,
+        gt`${{ product: "Android Auto" }} reads agent updates from notifications. Enable them in system Settings.`,
         [
-          { text: gt("Cancel"), style: "cancel" },
-          { text: gt("Open Settings"), onPress: () => void Linking.openSettings() },
+          { text: gt`Cancel`, style: "cancel" },
+          { text: gt`Open Settings`, onPress: () => void Linking.openSettings() },
         ],
       );
       return;
@@ -59,14 +57,11 @@ export function CarModeSettingsSection() {
   };
 
   return (
-    <SettingsSection title={gt("Car mode")}>
+    <SettingsSection title={gt`Car mode`}>
       <SettingsSwitchRow
         icon="text.bubble"
-        label={gt("Use with {product}", { product: "Android Auto" })}
-        subtitle={gt(
-          "Keeps this app connected while you drive. {product} reads finished turns and questions aloud, and sends your spoken replies.",
-          { product: "Android Auto" },
-        )}
+        label={gt`Use with ${{ product: "Android Auto" }}`}
+        subtitle={gt`Keeps this app connected while you drive. ${{ product: "Android Auto" }} reads finished turns and questions aloud, and sends your spoken replies.`}
         value={running}
         onValueChange={(enabled) => (enabled ? void turnOn() : stopCarMode())}
       />

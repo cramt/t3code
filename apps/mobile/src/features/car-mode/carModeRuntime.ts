@@ -236,7 +236,7 @@ function drainReplies(): void {
 export function startCarMode(): void {
   carModeNative?.start(
     m(msg("Car mode is on")),
-    m(msg("Agent updates are read out in {product}.", { product: "Android Auto" })),
+    m(msg`Agent updates are read out in ${{ product: "Android Auto" }}.`),
     m(msg("Stop")),
   );
 }
