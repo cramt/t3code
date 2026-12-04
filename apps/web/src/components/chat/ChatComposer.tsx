@@ -161,6 +161,8 @@ import { attachmentUploadBlockReason } from "../../lib/attachmentUploadState";
 import { useDictationShortcut } from "../../speech/useDictationShortcut";
 import { useDictationSubmissionShortcut } from "../../speech/useDictationSubmissionShortcut";
 import { useEnvironmentSpeechInput } from "../../speech/useEnvironmentSpeechInput";
+import { ComposerCallButton } from "../../speech/callMode/ComposerCallButton";
+import { useComposerCall } from "../../speech/callMode/useComposerCall";
 import { ComposerSpeechButton, ComposerSpeechRecordingPill } from "./ComposerSpeechButton";
 import type { AssistantCitationSourceAnchor } from "~/lib/assistantTextSelection";
 import { shortcutLabelForCommand, type ShortcutMatchContext } from "../../keybindings";
@@ -2535,6 +2537,17 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     return true;
   };
   const submitComposerStable = useStableCallback(submitComposer);
+  const composerCall = useComposerCall({
+    thread: activeThreadId ? scopeThreadRef(environmentId, activeThreadId) : null,
+    dictation: {
+      phase: speechInput.state.phase,
+      level: speechInput.level,
+      start: speechInput.start,
+      cancel: speechInput.cancel,
+    },
+    disabled: dictationDisabled,
+    submit: () => submitComposerStable(),
+  });
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- publishes the committed submission handler to the asynchronous dictation completion
   useLayoutEffect(() => {
     submitComposerRef.current = (mode, intent, options) =>
@@ -4384,6 +4397,19 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                   >
                     {speechInput.available ? (
                       <>
+                        <ComposerCallButton
+                          thread={
+                            activeThreadId ? scopeThreadRef(environmentId, activeThreadId) : null
+                          }
+                          call={composerCall.call}
+                          unavailableReason={
+                            dictationDisabled
+                              ? gt`Voice input isn’t available here`
+                              : composerCall.voice
+                                ? null
+                                : gt`Calls need a server that can read replies aloud`
+                          }
+                        />
                         <ComposerSpeechRecordingPill
                           state={speechInput.state}
                           progress={null}

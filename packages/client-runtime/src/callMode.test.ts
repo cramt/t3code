@@ -1,0 +1,127 @@
+import { EnvironmentId, MessageId, RunId } from "@t3tools/contracts";
+import { describe, expect, it } from "vite-plus/test";
+import {
+  CALL_START,
+  createEndpointer,
+  nextCallPhase,
+  settledCallRun,
+  type CallPhase,
+} from "./callMode.ts";
+import { declaredTranscription } from "./voiceDefaults.ts";
+
+const feed = (levels: ReadonlyArray<[level: number, ms: number]>) => {
+  const endpointer = createEndpointer();
+  let now = 0;
+  const out: string[] = [];
+  for (const [level, ms] of levels)
+    for (let t = 0; t < ms; t += 50) out.push(endpointer.push(level, (now += 50)));
+  return out;
+};
+
+describe("createEndpointer", () => {
+  it("ends an utterance after speech and then sustained quiet", () => {
+    const states = feed([
+      [0.01, 500],
+      [0.3, 1000],
+      [0.01, 1500],
+    ]);
+    expect(states.slice(0, 10).every((s) => s === "waiting")).toBe(true);
+    expect(states).toContain("speaking");
+    expect(states.at(-1)).toBe("ended");
+  });
+
+  it("keeps listening through a pause shorter than the end silence", () => {
+    const states = feed([
+      [0.3, 800],
+      [0.01, 800],
+      [0.3, 800],
+      [0.01, 600],
+    ]);
+    expect(states).not.toContain("ended");
+  });
+
+  it("ignores a short blip and steady background noise", () => {
+    expect(
+      feed([
+        [0.05, 1000],
+        [0.4, 100],
+        [0.05, 3000],
+      ]),
+    ).not.toContain("ended");
+  });
+
+  it("raises the bar above a loud noise floor", () => {
+    expect(feed([[0.1, 6000]])).not.toContain("ended");
+  });
+});
+
+describe("nextCallPhase", () => {
+  const run = RunId.make("run-1");
+  const message = MessageId.make("m-1");
+
+  it("goes round listen → send → think → speak → listen", () => {
+    let state: CallPhase = CALL_START;
+    state = nextCallPhase(state, { type: "speech-ended" });
+    expect(state).toEqual({ phase: "sending" });
+    state = nextCallPhase(state, { type: "sent", afterRunId: run });
+    expect(state).toEqual({ phase: "thinking", afterRunId: run });
+    state = nextCallPhase(state, {
+      type: "run-settled",
+      reply: { messageId: message, text: "Done." },
+    });
+    expect(state).toEqual({ phase: "speaking", messageId: message });
+    expect(nextCallPhase(state, { type: "spoken" })).toEqual(CALL_START);
+  });
+
+  it("listens again when a send fails or a run leaves nothing to say", () => {
+    expect(nextCallPhase({ phase: "sending" }, { type: "send-failed" })).toEqual(CALL_START);
+    expect(
+      nextCallPhase({ phase: "thinking", afterRunId: null }, { type: "run-settled", reply: null }),
+    ).toEqual(CALL_START);
+  });
+
+  it("ignores stale events", () => {
+    expect(nextCallPhase(CALL_START, { type: "spoken" })).toBe(CALL_START);
+    const speaking: CallPhase = { phase: "speaking", messageId: message };
+    expect(nextCallPhase(speaking, { type: "speech-ended" })).toBe(speaking);
+  });
+});
+
+describe("settledCallRun", () => {
+  const before = RunId.make("before");
+  const next = RunId.make("next");
+
+  it("waits for a new run to settle", () => {
+    expect(settledCallRun({ runId: before, status: "completed" }, before)).toBeNull();
+    expect(settledCallRun({ runId: next, status: "running" }, before)).toBeNull();
+    expect(settledCallRun({ runId: next, status: "completed" }, before)).toEqual({
+      runId: next,
+      completed: true,
+    });
+    expect(settledCallRun({ runId: next, status: "failed" }, null)).toEqual({
+      runId: next,
+      completed: false,
+    });
+  });
+});
+
+describe("declaredTranscription", () => {
+  it("picks the same declaring server on every device, and none when no server declares", () => {
+    const env = (id: string, transcription: "gemini" | null) => ({
+      environmentId: EnvironmentId.make(id),
+      voice: { transcription, replies: null },
+    });
+    expect(declaredTranscription([env("b", "gemini"), env("a", "gemini"), env("c", null)])).toEqual(
+      {
+        environmentId: "a",
+        provider: "gemini",
+      },
+    );
+    expect(
+      declaredTranscription([
+        env("a", null),
+        { environmentId: EnvironmentId.make("z"), voice: undefined },
+      ]),
+    ).toBeNull();
+  });
+});

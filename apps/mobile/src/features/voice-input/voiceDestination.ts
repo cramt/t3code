@@ -43,6 +43,10 @@ export const voiceGrantAtom = Atom.make((get) => {
   if (chosen !== undefined) return chosen;
   return AsyncResult.getOrElse(get(storedGrant), () => null);
 });
+/** True once this device's own saved choice is known, so a default never overwrites it. */
+export const voiceGrantReadyAtom = Atom.make(
+  (get) => get(choice) !== undefined || AsyncResult.isSuccess(get(storedGrant)),
+);
 
 let choiceRevision = 0;
 
@@ -93,7 +97,9 @@ const native = requireOptionalNativeModule<{
 }>("T3VoiceTranscription");
 export const hasEnvironmentVoiceCapture = typeof native?.decodeRecording === "function";
 
-const voiceConnections = (capability: "voiceTranscription" | "cloudVoiceTranscription") =>
+const voiceConnections = (
+  capability: "voiceTranscription" | "cloudVoiceTranscription" | "spokenReplies",
+) =>
   Atom.family((id: EnvironmentId) =>
     Atom.make((get) => {
       const environment = get(environmentPresentations.presentationAtom(id));
@@ -112,6 +118,8 @@ const voiceConnections = (capability: "voiceTranscription" | "cloudVoiceTranscri
   );
 export const voiceConnectionAtom = voiceConnections("voiceTranscription");
 export const cloudVoiceConnectionAtom = voiceConnections("cloudVoiceTranscription");
+/** Environments that can read replies aloud (call mode), as their prepared connection. */
+export const spokenReplyConnectionAtom = voiceConnections("spokenReplies");
 
 // React Native's XMLHttpRequest fetch follows redirects. Expo's native transport honors redirect: "error".
 export function runSpeech<A, E>(

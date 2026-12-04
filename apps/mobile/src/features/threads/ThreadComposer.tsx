@@ -124,6 +124,9 @@ import {
   ComposerDictationToolbar,
   useDictationAccessibilityFocus,
 } from "../voice-input/ComposerDictationControl";
+import { ComposerCallControl } from "../call-mode/ComposerCallControl";
+import { useComposerCall } from "../call-mode/useComposerCall";
+import { useAdoptDeclaredVoice } from "../voice-input/declaredVoice";
 import { useVoiceInputController } from "../voice-input/useVoiceInputController";
 import { resolveVoiceComposerPresentation } from "../voice-input/voiceInputPresentation";
 import type { ExistingThreadSettingsRouteParams } from "./ThreadSettingsSheet";
@@ -474,6 +477,14 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
   });
   const isSubmissionLocked =
     props.interactionLocked === true || queuedEdit?.saving === true || voiceInput.blocksSubmission;
+  useAdoptDeclaredVoice();
+  const composerCall = useComposerCall({
+    thread: { environmentId: props.environmentId, threadId: props.selectedThread.id },
+    dictation: voiceInput,
+    disabled: props.interactionLocked === true || !voiceInput.isAvailable,
+    readDraft: () => getComposerDraftSnapshot(composerDraftKey).text,
+    send: () => handleSend(),
+  });
   const voicePresentation = resolveVoiceComposerPresentation(
     voiceInput.state,
     voiceInput.elapsedSeconds,
@@ -1071,6 +1082,13 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
                   {compactControl}
                   {modelControl}
                 </Animated.View>
+                <ComposerCallControl
+                  thread={{ environmentId: props.environmentId, threadId: props.selectedThread.id }}
+                  call={composerCall.call}
+                  available={composerCall.canCall && voiceInput.isAvailable}
+                  disabled={isSubmissionLocked}
+                  size={usesLargeControls ? "large" : "regular"}
+                />
                 <ComposerDictationStartAction
                   ref={dictationStartRef}
                   size={usesLargeControls ? "large" : "regular"}

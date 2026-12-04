@@ -87,6 +87,8 @@ import IconLayoutSidebar from "@tabler/icons-react-native/IconLayoutSidebar";
 import IconLayoutSidebarRight from "@tabler/icons-react-native/IconLayoutSidebarRight";
 import IconLetterSpacing from "@tabler/icons-react-native/IconLetterSpacing";
 import IconMicrophone from "@tabler/icons-react-native/IconMicrophone";
+import IconPhone from "@tabler/icons-react-native/IconPhone";
+import IconPhoneOff from "@tabler/icons-react-native/IconPhoneOff";
 import IconLink from "@tabler/icons-react-native/IconLink";
 import IconListNumbers from "@tabler/icons-react-native/IconListNumbers";
 import IconMenu2 from "@tabler/icons-react-native/IconMenu2";
@@ -244,6 +246,8 @@ const ANDROID_ICON_BY_SF_SYMBOL = {
   mic: IconMicrophone,
   paintbrush: IconPalette,
   pencil: IconPencil,
+  phone: IconPhone,
+  "phone.down.fill": IconPhoneOff,
   "person.crop.circle": IconUserCircle,
   "person.2": IconUsers,
   "person.fill.checkmark": IconUserCheck,

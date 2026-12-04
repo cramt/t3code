@@ -8,26 +8,29 @@ export const GEMINI_INTERACTIONS_URL =
 
 export const geminiAuth = (key: string) => HttpClientRequest.setHeader("x-goog-api-key", key);
 
+// A clip with no speech in it comes back "completed" with no steps at all.
 export const GeminiInteraction = Schema.Struct({
-  steps: Schema.Array(
-    Schema.Struct({
-      type: Schema.String,
-      content: Schema.optionalKey(
-        Schema.Array(
-          Schema.Struct({
-            type: Schema.String,
-            text: Schema.optionalKey(Schema.String),
-            data: Schema.optionalKey(Schema.String),
-          }),
+  steps: Schema.optionalKey(
+    Schema.Array(
+      Schema.Struct({
+        type: Schema.String,
+        content: Schema.optionalKey(
+          Schema.Array(
+            Schema.Struct({
+              type: Schema.String,
+              text: Schema.optionalKey(Schema.String),
+              data: Schema.optionalKey(Schema.String),
+            }),
+          ),
         ),
-      ),
-    }),
+      }),
+    ),
   ),
 });
 export type GeminiInteraction = typeof GeminiInteraction.Type;
 
 const outputs = (interaction: GeminiInteraction, type: "text" | "audio") =>
-  interaction.steps
+  (interaction.steps ?? [])
     .filter((step) => step.type === "model_output")
     .flatMap((step) => step.content ?? [])
     .filter((content) => content.type === type);

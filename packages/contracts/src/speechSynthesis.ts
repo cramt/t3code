@@ -54,6 +54,12 @@ export const SpeechSynthesisBackend = Schema.Union([
 export type SpeechSynthesisBackend = typeof SpeechSynthesisBackend.Type;
 export type SpeechSynthesisProvider = SpeechSynthesisBackend["provider"];
 
+export const DEFAULT_SPEECH_SYNTHESIS_BACKEND: SpeechSynthesisBackend = {
+  provider: "gemini",
+  model: "gemini-3.8-flash-tts",
+  voice: "Kore",
+};
+
 const SPEECH_SYNTHESIS_PROVIDER_NAMES = {
   gemini: "Google",
 } as const satisfies Record<SpeechSynthesisProvider, string>;

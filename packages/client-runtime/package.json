@@ -107,6 +107,14 @@
       "types": "./src/projectFaviconCache.ts",
       "default": "./src/projectFaviconCache.ts"
     },
+    "./voice-defaults": {
+      "types": "./src/voiceDefaults.ts",
+      "default": "./src/voiceDefaults.ts"
+    },
+    "./call-mode": {
+      "types": "./src/callMode.ts",
+      "default": "./src/callMode.ts"
+    },
     "./message-sender": {
       "types": "./src/messageSender.ts",
       "default": "./src/messageSender.ts"

@@ -5,6 +5,7 @@ import { getCloudSpeechKeys, setCloudSpeechKey } from "@t3tools/client-runtime/v
 import {
   AuthSettingsWriteScope,
   CloudSpeechApiKey,
+  DEFAULT_SPEECH_SYNTHESIS_BACKEND,
   GEMINI_TTS_MODELS,
   GEMINI_TTS_VOICES,
   type EnvironmentId,
@@ -31,6 +32,7 @@ import {
   stopSpokenReply,
 } from "../../speech/spokenReplies/spokenReplyPlayer";
 import { useSpokenReplyVoice } from "../../speech/spokenReplies/useSpokenReplyVoice";
+import { useDeclaredReplyVoice } from "../../speech/declaredVoice";
 import { useEnvironments } from "../../state/environments";
 import { useEnvironmentScope, usePreparedConnection } from "../../state/session";
 import { ProviderPackageIcon } from "../chat/ProviderPackageIcon";
@@ -52,11 +54,6 @@ import { useSearchableSetting } from "./settingsSearch";
 const OFF = "off";
 /** A product name, shown untranslated. */
 const GEMINI = "Gemini";
-const DEFAULT_BACKEND: SpeechSynthesisBackend = {
-  provider: "gemini",
-  model: "gemini-3.8-flash-tts",
-  voice: "Kore",
-};
 const MODEL_LABELS: Record<GeminiTtsModel, string> = {
   "gemini-3.8-flash-tts": "Gemini 3.8 Flash TTS",
   "gemini-3.8-flash-lite-tts": "Gemini 3.8 Flash Lite TTS",
@@ -174,7 +171,9 @@ export function SpokenRepliesSettings() {
     (environment) => environment.environmentId === spoken?.environmentId,
   );
   const value = spoken ? spoken.environmentId : OFF;
-  const backend = spoken?.backend ?? DEFAULT_BACKEND;
+  const declared = useDeclaredReplyVoice(spoken?.environmentId ?? null);
+  const declaringLabel = chosen?.label ?? gt`the server`;
+  const backend = declared ?? spoken?.backend ?? DEFAULT_SPEECH_SYNTHESIS_BACKEND;
   const updateBackend = (next: Partial<Omit<SpeechSynthesisBackend, "provider">>) =>
     spoken &&
     void updateClientSettings({
@@ -273,10 +272,15 @@ export function SpokenRepliesSettings() {
           <SettingsRow
             {...setting("spoken-replies-voice")}
             title={gt`Reply voice`}
-            description={gt`Flash Lite answers faster; both share the free tier’s small daily allowance.`}
+            description={
+              declared
+                ? gt`Set in ${{ environment: declaringLabel }}’s config.`
+                : gt`Flash Lite answers faster; both share the free tier’s small daily allowance.`
+            }
             control={
               <div className="flex flex-wrap items-center gap-1.5">
                 <Select
+                  disabled={declared !== null}
                   value={backend.model}
                   onValueChange={(model) => model && updateBackend({ model })}
                 >
@@ -292,6 +296,7 @@ export function SpokenRepliesSettings() {
                   </SelectPopup>
                 </Select>
                 <Select
+                  disabled={declared !== null}
                   value={backend.voice}
                   onValueChange={(next) => next && updateBackend({ voice: next as GeminiTtsVoice })}
                 >

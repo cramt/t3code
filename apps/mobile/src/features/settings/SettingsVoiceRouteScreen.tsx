@@ -1,3 +1,4 @@
+import { rememberDeclaredVoiceDeclined } from "../voice-input/declaredVoice";
 import { msg, useGT, useMessages, type Msg } from "gt-react-native";
 import { ScreenScrollView as ScrollView } from "../../components/ui/ScreenScrollView";
 import { useAtomSet, useAtomValue } from "@effect/atom-react";
@@ -124,6 +125,7 @@ const UNAVAILABLE_EXPLANATION =
 function saveDestination(id: EnvironmentId | null) {
   try {
     chooseVoiceDestination(id);
+    rememberDeclaredVoiceDeclined(id === null);
   } catch {
     Dialog.alert(
       m(msg("Could not save transcription choice")),

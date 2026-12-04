@@ -426,6 +426,7 @@ import { useAtomQueryRunner } from "../state/use-atom-query-runner";
 import { observeResize } from "~/lib/observeResize";
 import { ThreadVisitWatermark } from "./chat/ThreadVisitWatermark";
 import { SpokenRepliesAutoPlayer } from "../speech/spokenReplies/SpokenRepliesAutoPlayer";
+import { DeclaredVoiceAdopter } from "../speech/DeclaredVoiceAdopter";
 import { ChatTerminalDrawers } from "./chat/ChatTerminalDrawers";
 import { RightPanelTerminalReconciler } from "./PersistentThreadTerminals";
 import { ChatRightPanel } from "./chat/ChatRightPanel";
@@ -4522,6 +4523,7 @@ export default function ChatView(props: ChatViewProps) {
       {embedded || backgroundThread ? null : <ThreadHandoffFollower shell={activeThreadShell} />}
       <ThreadVisitWatermark threadRef={routeThreadRef} />
       <SpokenRepliesAutoPlayer threadRef={activeThreadRef} />
+      <DeclaredVoiceAdopter />
       <ExpandedImageDialogHost threadKey={routeThreadKey} />
     </div>
   );

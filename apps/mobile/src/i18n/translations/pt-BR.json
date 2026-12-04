@@ -3008,8 +3008,8 @@
   "e64a058cde21bcdc": "Atualize o cliente e o servidor para versões compatíveis.",
   "2682ac8c9cb59733": "Falha no envio. Toque para tentar novamente.",
   "e8e07f50232cd188": "0 bytes",
-  "afdd4f7405c2b82b": [["size"], " MB"],
   "355422b3b11276a5": [["size"], " KB"],
+  "afdd4f7405c2b82b": [["size"], " MB"],
   "de748d475a22455f": [["count"], " MB"],
   "6cb5e268412dbce5": [["count"], " KB"],
   "8393d630bdc22274": [
@@ -6884,6 +6884,12 @@
     }
   },
   "d3525873a1d4f72a": "Nova aba",
+  "1c4e8f979f5fe1f0": "Listening",
+  "e3ab2e2511c53475": "Sending",
+  "1f743ee23a0ec5ed": "Speaking",
+  "cc542f625db37f50": "End call",
+  "06c377502812747b": "Start a voice call",
+  "3000a777f18f8d67": "Couldn’t read the reply aloud",
   "5bfe6cc0d8c85f78": "Car mode unavailable",
   "a38154647e6810ab": "Não foi possível solicitar permissão de notificação.",
   "454f7656edd90f01": "Permissão de notificação necessária",
@@ -7344,11 +7350,6 @@
   "4999654db9f660b2": "Voltar ao documento",
   "5957c075ecbc3906": "A pré-visualização falhou",
   "c93f1b3dfbe58a92": "Grande demais para navegar aqui",
-  "c1d2d725cc63205d": [
-    "A navegação funciona até ",
-    ["size"],
-    ". Salve o ZIP para abri-lo em outro app."
-  ],
   "ea130b171ebcb8cd": "Download cancelado",
   "bde787813659d239": "O ZIP não foi baixado. Tente novamente para listar os arquivos dele.",
   "b401dc3c2f7e61bb": "Não foi possível baixar este ZIP",
@@ -7368,6 +7369,11 @@
     " nesta conexão."
   ],
   "38c6c6f018794713": "Baixando o ZIP para listar os arquivos dele.",
+  "c1d2d725cc63205d": [
+    "A navegação funciona até ",
+    ["size"],
+    ". Salve o ZIP para abri-lo em outro app."
+  ],
   "d54c1e5dcbd19298": "Filtrar arquivos no ZIP",
   "1b3dad9b33723237": [
     [

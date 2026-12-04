@@ -64,7 +64,7 @@ import {
   SpeechModelUnloadTimeout,
   SpeechPostProcessingPromptSettings,
 } from "./speech.ts";
-import { SpokenRepliesSettings } from "./speechSynthesis.ts";
+import { SpeechSynthesisBackend, SpokenRepliesSettings } from "./speechSynthesis.ts";
 import {
   DisabledSkills,
   DisabledSkillsProjectOverride,
@@ -1440,6 +1440,24 @@ export const CloudSpeechCredentials = Schema.Struct({
   gemini: CloudSpeechCredential,
 });
 
+/** Dictation providers a server can declare as its default; OpenRouter also needs a model. */
+const DeclaredTranscriptionProvider = Schema.Literals(["openai", "xai", "gemini"]);
+
+/**
+ * Voice this server's owner declares for every device: a device that has made no choice of its
+ * own dictates through this server with `transcription`, and spoken replies and calls through
+ * this server use the `replies` voice.
+ */
+export const ServerVoiceDefaults = Schema.Struct({
+  transcription: Schema.NullOr(DeclaredTranscriptionProvider).pipe(
+    Schema.withDecodingDefaultKey(Effect.succeed(null)),
+  ),
+  replies: Schema.NullOr(SpeechSynthesisBackend).pipe(
+    Schema.withDecodingDefaultKey(Effect.succeed(null)),
+  ),
+});
+export type ServerVoiceDefaults = typeof ServerVoiceDefaults.Type;
+
 export const ServerSettings = Schema.Struct({
   // Null means unmigrated; empty is authoritative and must not resurrect cleared preferences.
   favorites: Schema.NullOr(ModelFavorites).pipe(Schema.withDecodingDefault(Effect.succeed(null))),
@@ -1480,6 +1498,9 @@ export const ServerSettings = Schema.Struct({
   enablePreviewTunnel: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
   cloudSpeechCredentials: CloudSpeechCredentials.pipe(
     Schema.withDecodingDefault(Effect.succeed({ openai: "", xai: "", openrouter: "", gemini: "" })),
+  ),
+  voice: ServerVoiceDefaults.pipe(
+    Schema.withDecodingDefault(Effect.succeed({ transcription: null, replies: null })),
   ),
   speechModelId: Schema.String.pipe(
     Schema.withDecodingDefault(Effect.succeed("handy-computer/parakeet-unified-en-0.6b-gguf")),
@@ -1965,6 +1986,12 @@ export const ServerSettingsPatch = Schema.Struct({
       xai: Schema.optionalKey(SettingsSecretValue),
       openrouter: Schema.optionalKey(SettingsSecretValue),
       gemini: Schema.optionalKey(SettingsSecretValue),
+    }),
+  ),
+  voice: Schema.optionalKey(
+    Schema.Struct({
+      transcription: Schema.optionalKey(Schema.NullOr(DeclaredTranscriptionProvider)),
+      replies: Schema.optionalKey(Schema.NullOr(SpeechSynthesisBackend)),
     }),
   ),
   speechModelId: Schema.optionalKey(Schema.String),

@@ -64,6 +64,8 @@ it.effect("transcribes with Gemini as inline WAV with the key in x-goog-api-key"
       language_codes: ["en"],
       custom_vocabulary: ["T3 Code"],
     });
+    upstream.mockResolvedValueOnce(Response.json({ status: "completed" }));
+    expect(yield* transcribe()).toBe("");
     upstream.mockResolvedValueOnce(googleError(400, "API_KEY_INVALID"));
     expect(yield* Effect.flip(transcribe())).toMatchObject({ reason: "rejected-key" });
     upstream.mockResolvedValueOnce(googleError(429, "RATE_LIMIT_EXCEEDED"));

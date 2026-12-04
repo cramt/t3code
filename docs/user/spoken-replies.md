@@ -24,3 +24,26 @@ Each reply is one request. Google doesn't publish the free tier's text-to-speech
 
 - Press the stop button on the reply that's playing, or open another thread.
 - Choose **Off** under **Read replies with** to hide the speaker buttons and stop reading entirely.
+
+## Calls
+
+Press the phone button next to the microphone to talk to a thread hands-free. T3 Code listens until you stop talking, sends what you said, waits for the agent's reply, reads it aloud, and listens again. Press it on a new-thread draft and your first sentence starts the thread.
+
+- Press **✓** on the recording to send before the pause, **✕** to hang up, or the red phone button at any time.
+- Calls use your dictation choice in **Settings → Voice** and the reply voice above (or the server's, see below). On Android, keep T3 Code open during a call.
+- Each exchange costs one transcription and one reply request against your Gemini quota.
+
+## Set it up for every device
+
+A server's owner can declare voice in its settings, so devices need no setup:
+
+```json
+{
+  "voice": {
+    "transcription": "gemini",
+    "replies": { "provider": "gemini", "model": "gemini-3.8-flash-tts", "voice": "Kore" }
+  }
+}
+```
+
+A device that has never chosen a dictation destination uses that server with Gemini, and replies through that server use the declared voice. Choosing anything else in **Settings → Voice** (including **This device** on mobile) keeps that device's own choice.

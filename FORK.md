@@ -175,6 +175,23 @@ Checks: `vp test run src/fork src/scheduledTasks` in `apps/server`.
 
 Checks: `vp test run src/speech` in `apps/server`, `vp test run src/speech/spokenReplies` in `apps/web`.
 
+**Declared defaults.** A server's settings can declare `voice: { transcription, replies }` (nixconf sets it on luna). A device that has never chosen a dictation destination adopts the declaring server with that provider as a saved choice, so every client dictates the same way without a click; when several servers declare, the lowest environment id wins so all devices agree. On Android, where "This device" and "never chose" are both a null grant, choosing This device leaves a marker file that opts the install out. `replies` is the voice for spoken replies and calls through that server, and it wins over a device's own pick (the web settings show it read-only). `packages/client-runtime/src/voiceDefaults.ts` picks the server; each app's `declaredVoice.ts` adopts it.
+
+Gemini answers a clip with no speech as "completed" with no `steps`, which reads as an empty transcript (no speech), not an error.
+
+### Call mode
+
+**Intent.** A hands-free conversation with a thread, like a phone call: the phone button next to the mic starts it, then it listens until you stop talking (about 1.3 s of quiet), sends what you said, waits for the run that message started, reads the final reply aloud, and listens again. Starting a call on a new-thread draft creates the thread with the first sentence. The red phone hangs up; ✓ on the recording sends now, ✕ hangs up, and a dictation error ends the call with the error showing. Web, desktop and Android.
+
+**How it works, so it can be rebuilt.**
+
+- `packages/client-runtime/src/callMode.ts` owns the timing shared by both apps: the end-of-speech detector over meter levels (threshold rides a running noise floor), the call state machine (`listening → sending → thinking → speaking → listening`, stale events ignored), which run a send started (the first to settle that isn't the run latest at send time), and a registry-agnostic store keyed by thread. The store outlives the composer because a draft's first send swaps in the new thread's composer under the same thread id.
+- Each platform drives it from its composer with its own dictation as the ear and its own send as the mouth, so nothing about drafts, attachments or queued follow-ups is duplicated. Web submits while transcribing (upstream's finish-then-send); Android awaits dictation's `stop()` and sends on the next render, because its send reads the draft from that render.
+- Replies are spoken through `/api/voice/speak` on the thread's environment, with the spoken-replies voice, else the server's declared voice, else Gemini Kore. A call suppresses spoken replies' auto-player on its thread so nothing speaks twice.
+- Android keeps the screen on during a call and plays through `audioSession`'s playback ownership. Upstream's expo-audio config has no background recording, so the app must stay in the foreground.
+
+Checks: `vp test run src/callMode.test.ts` in `packages/client-runtime`.
+
 ## Ledger
 
 Every path that differs from `upstream/main`, grouped by feature.
@@ -324,3 +341,32 @@ Every path that differs from `upstream/main`, grouped by feature.
 - `docs/user/spoken-replies.md`
 - `docs/user/README.md`: the Spoken replies entry
 - `docs/README.md`: the Spoken replies link
+- `packages/contracts/src/settings.ts`: server setting `voice` (`ServerVoiceDefaults`) and its patch
+- `packages/client-runtime/src/voiceDefaults.ts`
+- `packages/client-runtime/package.json`: the `./voice-defaults` export
+- `apps/web/src/speech/declaredVoice.ts`
+- `apps/web/src/speech/DeclaredVoiceAdopter.tsx`
+- `apps/web/src/components/ChatView.tsx`: `<DeclaredVoiceAdopter />`
+- `apps/web/src/speech/spokenReplies/useSpokenReplyVoice.ts`: the declared voice wins
+- `apps/mobile/src/features/voice-input/declaredVoice.ts`
+- `apps/mobile/src/features/voice-input/voiceDestination.ts`: `voiceGrantReadyAtom`
+- `apps/mobile/src/features/settings/SettingsVoiceRouteScreen.tsx`: This device opts out of the declared default
+- `apps/mobile/src/features/threads/ThreadComposer.tsx`: `useAdoptDeclaredVoice()`
+
+### Call mode
+
+- `packages/client-runtime/src/callMode.ts`
+- `packages/client-runtime/src/callMode.test.ts`
+- `packages/client-runtime/package.json`: the `./call-mode` export
+- `packages/contracts/src/speechSynthesis.ts`: `DEFAULT_SPEECH_SYNTHESIS_BACKEND`
+- `apps/web/src/speech/callMode/`
+- `apps/web/src/speech/spokenReplies/readFinalReply.ts`
+- `apps/web/src/speech/spokenReplies/spokenReplyPlayer.ts`: `speakReply` resolves with how playback ended
+- `apps/web/src/speech/spokenReplies/SpokenRepliesAutoPlayer.tsx`: quiet while a call is on the thread
+- `apps/web/src/components/settings/SpokenRepliesSettings.tsx`: the shared default voice, and the declared voice read-only
+- `apps/web/src/components/chat/ChatComposer.tsx`: `useComposerCall` and `<ComposerCallButton />` beside the mic
+- `apps/mobile/src/features/call-mode/`
+- `apps/mobile/src/features/voice-input/voiceDestination.ts`: `spokenReplyConnectionAtom`
+- `apps/mobile/src/features/threads/ThreadComposer.tsx`: `useComposerCall` and `<ComposerCallControl />` beside the mic
+- `apps/mobile/src/components/ui/AppSymbol.android.tsx`: the `phone` and `phone.down.fill` symbols
+- `apps/web/src/i18n/translations/`, `apps/mobile/src/i18n/translations/`: its strings
