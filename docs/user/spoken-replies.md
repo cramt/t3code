@@ -18,7 +18,14 @@ Hear the agent's answer instead of reading it. When a turn finishes, T3 Code can
 
 ## Quota
 
-Each reply is one request. Google doesn't publish the free tier's text-to-speech limits, but it allows roughly 10 requests a minute and 100 a day. When the quota runs out, T3 Code shows a "quota is used up" message instead of staying silent. Wait or use a paid key. Previewing a voice also counts as a request.
+Each reply is one request, and previewing a voice counts as one too. Google's free tier is tight, and its limits apply to the key's whole Google Cloud project:
+
+- **Spoken replies:** 3 a minute and 10 a day for each model (Flash and Flash Lite count separately).
+- **Gemini dictation:** 3 recordings a minute and 25 a day.
+
+Daily limits reset at midnight Pacific time. Your project's real limits and usage are at [ai.dev/rate-limit](https://ai.dev/rate-limit). When a quota runs out, T3 Code shows a "quota is used up" message instead of staying silent.
+
+That's enough to try calls, not to use them every day. Turning on billing for the project raises the limits and costs little (Flash Lite is under a cent per minute of speech). On the free tier, Google may also use your audio and the replies it reads to improve its products; on a paid key it doesn't.
 
 ## Stop or turn off
 

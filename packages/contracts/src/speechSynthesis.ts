@@ -111,7 +111,7 @@ export class SpeechSynthesisError extends Schema.TaggedError<SpeechSynthesisErro
       case "rejected-key":
         return `${name} rejected this API key. Check it in Settings → Voice.`;
       case "rate-limit":
-        return `${name} text-to-speech quota is used up. The free tier allows only a few replies a minute and about a hundred a day. Try again later.`;
+        return `${name} text-to-speech quota is used up. The free tier allows 3 replies a minute and 10 a day for each voice model. Try again later, or turn on billing for the key’s project.`;
       case "model-unavailable":
         return `This voice model isn’t available on ${name}. Choose another in Settings → Voice.`;
       case "nothing-to-say":
