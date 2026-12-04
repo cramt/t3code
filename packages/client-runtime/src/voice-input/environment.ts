@@ -2,7 +2,7 @@ import { encodeSpeechPcmRequest } from "@t3tools/shared/speech";
 import * as Effect from "effect/Effect";
 import * as Redacted from "effect/Redacted";
 import * as Schema from "effect/Schema";
-import { CloudSpeechError, SPEECH_STREAM_PATH } from "@t3tools/contracts";
+import { CloudSpeechError, SPEECH_STREAM_PATH, SpeechSynthesisError } from "@t3tools/contracts";
 import type {
   CloudSpeechModelId,
   CloudSpeechProvider,
@@ -10,6 +10,7 @@ import type {
   SettingsSecretValue,
   SpeechAcceleration,
   SpeechModelUnloadTimeout,
+  SpeechSynthesisRequest,
   SpeechTranscriptionOptions,
   SpeechPostProcessingOptions,
 } from "@t3tools/contracts";
@@ -26,6 +27,7 @@ import { VoiceTranscriptionError } from "./transcription.ts";
 
 const INFERENCE_OR_DOWNLOAD_TIMEOUT_MS = 30 * 60_000;
 const isCloudSpeechError = Schema.is(CloudSpeechError);
+const isSpeechSynthesisError = Schema.is(SpeechSynthesisError);
 type EnvironmentApiClient<G extends "voice" | "auth"> = Effect.Success<
   ReturnType<typeof makeEnvironmentHttpApiGroupClient<G>>
 >;
@@ -159,6 +161,26 @@ export const transcribeCloudPcm = (
     ),
   );
 };
+
+/** A WAV of the reply, synthesized by the backend the request names through this environment. */
+export const synthesizeEnvironmentSpeech = (
+  prepared: PreparedConnection,
+  payload: SpeechSynthesisRequest,
+) =>
+  request({
+    group: "voice",
+    prepared,
+    method: "POST",
+    timeoutMs: 130_000,
+    path: (urls) => urls.speak(),
+    run: ({ client, headers }) => client.speak({ headers, payload }),
+  }).pipe(
+    Effect.mapError((error) =>
+      error._tag === "RemoteEnvironmentAuthFetchError" && isSpeechSynthesisError(error.cause)
+        ? error.cause
+        : error,
+    ),
+  );
 
 export const getEnvironmentSpeechStreamUrl = (prepared: PreparedConnection) => {
   let endpoint = prepared.httpBaseUrl;

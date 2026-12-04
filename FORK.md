@@ -162,6 +162,19 @@ A failed fetch or a missing ref holds the check with its reason logged ("Upstrea
 
 Checks: `vp test run src/fork src/scheduledTasks` in `apps/server`.
 
+### Gemini voice: dictation and spoken replies
+
+**Intent.** Use one free Google AI Studio key for both directions of voice. Gemini (`gemini-3.5-transcribe`) is a fourth cloud dictation provider next to OpenAI, Grok and OpenRouter. Spoken replies read the agent's final reply of a turn aloud with Gemini TTS (`gemini-3.8-flash-tts` or `gemini-3.8-flash-lite-tts`, any prebuilt voice), automatically as a turn finishes in the open thread or from a speaker button on any reply. Web and desktop only; mobile has car mode for hearing replies.
+
+**How it works, so it can be rebuilt.**
+
+- Both models live on Gemini's Interactions API (`POST /v1beta/interactions`, key in `x-goog-api-key`). Dictation sends the 16 kHz WAV inline (`{type: "audio", data, mime_type}`) with `transcription_config.language_codes` and `custom_vocabulary`; text comes back in `steps[].content[]` of type `text`. TTS sends `response_format: {type: "audio"}` and `speech_config: [{voice}]` and gets a base64 WAV back the same way. Google answers a bad key with 400 `API_KEY_INVALID`, not 401; `apps/server/src/speech/gemini.ts` maps that, and 429 becomes a quota error the client shows as a toast.
+- Dictation is upstream's cloud provider pattern with one more member: `gemini` in `CloudSpeechProvider`, the credential struct, the settings patch, the cloud destination, and `CloudSpeech`'s request branch. The key is upstream's per-environment `cloudSpeechCredentials.gemini`, so secret references work as for the others.
+- Spoken replies reuse that key. The server route `POST /api/voice/speak` (operate scope) takes `{backend, text}`, strips the Markdown to prose and caps it at 1,500 characters (`speakableText.ts`), and returns the WAV, so one reply is one request against a free tier of roughly 100 a day. The client setting `spokenReplies` is `null` (off) or `{environmentId, backend, autoSpeak}`, where `backend` is the `SpeechSynthesisBackend` union (one Gemini member today; a new backend is a new member). Servers advertise the route with the `spokenReplies` capability.
+- Web: `SpokenRepliesAutoPlayer` (mounted in `ChatView`) watches the open thread's latest run and speaks the run's last assistant message once when it completes, never a reply that was already there when the thread opened. `SpeakReplyButton` sits in the assistant meta row. One module-level player (`spokenReplyPlayer.ts`) plays one reply at a time.
+
+Checks: `vp test run src/speech` in `apps/server`, `vp test run src/speech/spokenReplies` in `apps/web`.
+
 ## Ledger
 
 Every path that differs from `upstream/main`, grouped by feature.
@@ -273,3 +286,41 @@ Every path that differs from `upstream/main`, grouped by feature.
 - `apps/mobile/src/features/settings/SettingsScheduledTasksRouteScreen.tsx`: the upstream label and the read-only description
 - `apps/web/src/i18n/translations/`, `apps/mobile/src/i18n/translations/`: its strings
 - `apps/server/src/provider/agentContextBudget.json`: the larger MCP tool list
+
+### Gemini voice: dictation and spoken replies
+
+- `packages/contracts/src/speech.ts`: `gemini` in `CloudSpeechProvider`, its labels and `CloudSpeechKeys`
+- `packages/contracts/src/speechSynthesis.ts`
+- `packages/contracts/src/index.ts`: the `speechSynthesis.ts` export
+- `packages/contracts/src/settings.ts`: `gemini` in the cloud destination, `CloudSpeechCredentials` and its patch; client setting `spokenReplies`
+- `packages/contracts/src/environment.ts`: the `spokenReplies` capability
+- `packages/contracts/src/environmentHttp.ts`: the `speak` endpoint
+- `packages/client-runtime/src/providerClients.ts`: `geminiIcon`
+- `packages/client-runtime/src/voice-input/environment.ts`: `synthesizeEnvironmentSpeech`
+- `packages/client-runtime/src/voice-input/index.ts`: its export
+- `apps/server/src/speech/gemini.ts`
+- `apps/server/src/speech/gemini.test.ts`
+- `apps/server/src/speech/speakableText.ts`
+- `apps/server/src/speech/speakableText.test.ts`
+- `apps/server/src/speech/SpeechSynthesis.ts`
+- `apps/server/src/speech/CloudSpeech.ts`: the Gemini request branch
+- `apps/server/src/speech/CloudSpeech.test.ts`: `gemini` in the configured keys
+- `apps/server/src/speech/http.ts`: the `speak` handler
+- `apps/server/src/speech/http.test.ts`: the `SpeechSynthesis` mock
+- `apps/server/src/serverSettings.test.ts`: `gemini` in the credential fixtures
+- `apps/server/src/sourceControl/sourceControlHostSecrets.test.ts`: `gemini` in the credential fixture
+- `apps/server/src/server.ts`: `SpeechSynthesis.layer` merged with `CloudSpeech.layer`
+- `apps/server/src/environment/ServerEnvironment.ts`: the `spokenReplies` capability
+- `apps/web/src/speech/spokenReplies/`
+- `apps/web/src/components/settings/SpokenRepliesSettings.tsx`
+- `apps/web/src/components/settings/VoiceSettingsPanel.tsx`: the Gemini logo and `<SpokenRepliesSettings />`
+- `apps/web/src/components/settings/CloudVoiceConfiguration.tsx`: the fixed-provider destination type
+- `apps/web/src/components/settings/settingsSearch.ts`: Gemini search terms and the spoken-reply entries
+- `apps/web/src/components/ChatView.tsx`: `<SpokenRepliesAutoPlayer />`
+- `apps/web/src/components/chat/TimelineAssistantRows.tsx`: `<SpeakReplyButton />` in the assistant meta row
+- `apps/web/src/i18n/translations/`: its strings
+- `apps/mobile/src/components/ProviderIcon.tsx`: the Gemini icon
+- `docs/user/voice-input.md`: Gemini as a cloud provider
+- `docs/user/spoken-replies.md`
+- `docs/user/README.md`: the Spoken replies entry
+- `docs/README.md`: the Spoken replies link
