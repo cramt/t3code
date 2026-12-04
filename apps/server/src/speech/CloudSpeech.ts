@@ -26,11 +26,19 @@ import { requireSettingsSecret } from "../secrets/settingsSecretValue.ts";
 import { applySpeechAliases, speechRecognitionWords } from "./customWords.ts";
 import { removeSpeechFillerWords } from "./fillerWords.ts";
 import { decodeSpeechPcm, SpeechInvalidAudioError } from "./SpeechService.ts";
+import {
+  GEMINI_INTERACTIONS_URL,
+  geminiAuth,
+  geminiErrorReason,
+  GeminiInteraction,
+  geminiOutputText,
+} from "./gemini.ts";
 
 const endpoints = {
   openai: { url: "https://api.openai.com/v1/audio/transcriptions", model: "gpt-transcribe" },
   xai: { url: "https://api.x.ai/v1/stt", model: "grok-voice-transcribe-2.0" },
   openrouter: { url: "https://openrouter.ai/api/v1/audio/transcriptions" },
+  gemini: { url: GEMINI_INTERACTIONS_URL, model: "gemini-3.5-transcribe" },
 };
 const OPENROUTER_CATALOG_URL =
   "https://openrouter.ai/api/v1/models?output_modalities=transcription&zdr=true";
@@ -104,6 +112,23 @@ function openRouterBody(model: string, audio: ArrayBuffer, language: string) {
   });
 }
 
+function geminiBody(audio: ArrayBuffer, language: string, options: SpeechTranscriptionOptions) {
+  const vocabulary = speechRecognitionWords(
+    options.speechHints,
+    options.speechCustomWords.map(({ term }) => term),
+  );
+  return HttpClientRequest.bodyJsonUnsafe({
+    model: endpoints.gemini.model,
+    input: [{ type: "audio", data: Buffer.from(audio).toString("base64"), mime_type: "audio/wav" }],
+    generation_config: {
+      transcription_config: {
+        ...(language !== "auto" ? { language_codes: [language] } : {}),
+        ...(vocabulary.length > 0 ? { custom_vocabulary: vocabulary } : {}),
+      },
+    },
+  });
+}
+
 export class CloudSpeech extends Context.Service<
   CloudSpeech,
   {
@@ -133,10 +158,11 @@ export const layer = Layer.effect(
       Effect.map((value) => value.cloudSpeechCredentials),
     );
     const configured = credentials.pipe(
-      Effect.map(({ openai, xai, openrouter }) => ({
+      Effect.map(({ openai, xai, openrouter, gemini }) => ({
         openai: Boolean(openai),
         xai: Boolean(xai),
         openrouter: Boolean(openrouter),
+        gemini: Boolean(gemini),
       })),
     );
     const execute = (request: HttpClientRequest.HttpClientRequest) =>
@@ -212,10 +238,14 @@ export const layer = Layer.effect(
         if (!isApiKey(key)) return yield* unreadable();
         const audio = wave(samples);
         const request = HttpClientRequest.post(endpoints[provider].url).pipe(
-          HttpClientRequest.bearerToken(Redacted.make(key)),
+          provider === "gemini"
+            ? geminiAuth(key)
+            : HttpClientRequest.bearerToken(Redacted.make(key)),
           provider === "openrouter"
             ? openRouterBody(model!, audio, language)
-            : audioBody(provider, audio, language, options),
+            : provider === "gemini"
+              ? geminiBody(audio, language, options)
+              : audioBody(provider, audio, language, options),
         );
         const unavailable = () => new CloudSpeechError({ provider, reason: "unavailable" });
         // A catalog fetch or vault lookup may have outlived the credential it started with.
@@ -226,6 +256,11 @@ export const layer = Layer.effect(
             reason: current ? "key-changed" : "missing-key",
           });
         const response = yield* execute(request).pipe(Effect.mapError(unavailable));
+        if (provider === "gemini" && (response.status < 200 || response.status >= 300))
+          return yield* new CloudSpeechError({
+            provider,
+            reason: yield* geminiErrorReason(response),
+          });
         if (response.status < 200 || response.status >= 300)
           return yield* new CloudSpeechError({
             provider,
@@ -238,9 +273,16 @@ export const layer = Layer.effect(
                     ? "model-unavailable"
                     : "unavailable",
           });
-        const { text } = yield* HttpClientResponse.schemaBodyJson(
-          EnvironmentSpeechTranscriptionResult,
-        )(response).pipe(Effect.mapError(unavailable));
+        const text =
+          provider === "gemini"
+            ? geminiOutputText(
+                yield* HttpClientResponse.schemaBodyJson(GeminiInteraction)(response).pipe(
+                  Effect.mapError(unavailable),
+                ),
+              )
+            : (yield* HttpClientResponse.schemaBodyJson(EnvironmentSpeechTranscriptionResult)(
+                response,
+              ).pipe(Effect.mapError(unavailable))).text;
         const corrected = applySpeechAliases(text, options.speechCustomWords);
         return (
           options.speechRemoveFillerWords

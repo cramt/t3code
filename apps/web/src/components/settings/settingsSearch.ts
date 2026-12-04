@@ -624,7 +624,7 @@ export const SETTINGS_SEARCH_ITEMS = [
     to: "/settings/voice",
     searchTerms: [
       msg(
-        "send microphone audio dictation destination speech voice stt transcription environment machine consent privacy cloud OpenAI Grok OpenRouter",
+        "send microphone audio dictation destination speech voice stt transcription environment machine consent privacy cloud OpenAI Grok OpenRouter Gemini Google AI Studio",
       ),
     ],
   },
@@ -671,6 +671,26 @@ export const SETTINGS_SEARCH_ITEMS = [
     to: "/settings/voice",
     scope: "environment",
     searchTerms: [msg("speech voice transcript cleanup provider model post-processing")],
+  },
+  {
+    id: "spoken-replies",
+    title: msg("Read replies with"),
+    to: "/settings/voice",
+    searchTerms: [
+      msg("spoken replies read aloud text to speech tts voice speaker listen Gemini Google"),
+    ],
+  },
+  {
+    id: "spoken-replies-voice",
+    title: msg("Reply voice"),
+    to: "/settings/voice",
+    searchTerms: [msg("spoken replies tts voice speaker Kore Puck Gemini flash lite model")],
+  },
+  {
+    id: "spoken-replies-auto",
+    title: msg("Read replies automatically"),
+    to: "/settings/voice",
+    searchTerms: [msg("spoken replies auto speak read aloud when finished hands free")],
   },
   {
     id: "speech-correction-word",

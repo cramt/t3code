@@ -14,7 +14,7 @@ import {
   updateEnvironmentSpeechModelUnloadTimeout,
 } from "@t3tools/client-runtime/voice-input";
 import type { PreparedConnection } from "@t3tools/client-runtime/connection";
-import { openRouterIcon, xaiIcon } from "@t3tools/client-runtime/provider-clients";
+import { geminiIcon, openRouterIcon, xaiIcon } from "@t3tools/client-runtime/provider-clients";
 import {
   AuthFilesystemReadScope,
   AuthSettingsWriteScope,
@@ -135,6 +135,7 @@ import { toastManager } from "../ui/toast";
 import { MicrophoneOrderList } from "./MicrophoneOrderList";
 import { MicrophoneTest } from "./MicrophoneTest";
 import { CloudVoiceConfiguration } from "./CloudVoiceConfiguration";
+import { SpokenRepliesSettings } from "./SpokenRepliesSettings";
 import { ModelBenchmarks, orderSpeechLanguages } from "./SpeechModelComparison";
 import { languageLabel, SpeechLanguageSelect } from "./SpeechLanguageSelect";
 import { filterSpeechModels, type SpeechModelSort } from "./speechModelBrowser";
@@ -166,7 +167,7 @@ function CloudSpeechLogo({ provider }: { provider: CloudSpeechProvider }) {
     );
   return (
     <ProviderPackageIcon
-      icon={provider === "openrouter" ? openRouterIcon : xaiIcon}
+      icon={{ openrouter: openRouterIcon, xai: xaiIcon, gemini: geminiIcon }[provider]}
       aria-hidden
       className="size-4 shrink-0"
     />
@@ -1993,6 +1994,7 @@ export function VoiceSettingsPanel() {
           />
         ) : null}
       </SettingsSection>
+      <SpokenRepliesSettings />
     </SettingsPageContainer>
   );
 }
