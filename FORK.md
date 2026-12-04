@@ -149,11 +149,12 @@ Checks: `vp test run src/fork/quota src/scheduledTasks` in `apps/server`.
 
 **Intent.** A scheduled task that runs when an upstream branch has commits the fork lacks, so the fork's sync runs when there is something to merge, rather than on a timer that mostly finds nothing or lets a big merge pile up.
 
-**The schedule.** `{ type: "upstream", checkEveryMs, upstream, base }`, where `upstream` and `base` are remote-tracking refs in the project's checkout, written `<remote>/<branch>` (`upstream/main`, `origin/main`). Every `checkEveryMs` (at least a minute) the server fetches just those two branches in the checkout (a remote like upstream carries tens of thousands of pull request branches, and fetching them all outruns the check) and runs the task when all of these hold:
+**The schedule.** `{ type: "upstream", checkEveryMs, upstream, base, cooldownMs? }`, where `upstream` and `base` are remote-tracking refs in the project's checkout, written `<remote>/<branch>` (`upstream/main`, `origin/main`). Every `checkEveryMs` (at least a minute) the server fetches just those two branches in the checkout (a remote like upstream carries tens of thousands of pull request branches, and fetching them all outruns the check) and runs the task when all of these hold:
 
 - **`base` doesn't contain `upstream`'s head.** A sync someone already pushed holds it.
 - **The task hasn't run for that head yet.** A run that ends without merging leaves upstream ahead, and firing again on the same head would only repeat it; the next upstream commit retries. The head a run started for is kept in `<stateDir>/fork-upstream/<task id>`, so a restart doesn't fire again.
 - **The project has no live top-level thread, and its runs aren't dying at once**: the same project hold as quota tasks.
+- **The cooldown has passed**, when `cooldownMs` is set, counted like a quota task's. Upstream lands commits through the day, so without one a sync runs for nearly every hourly check (nine runs in 24h, 2026-12-04), each a full merge and check. A head that arrives while the task cools isn't marked fired, so the first check after the cooldown runs for the newest head. Checked first, before the fetch.
 
 A failed fetch or a missing ref holds the check with its reason logged ("Upstream gate"). Run now ignores the gate.
 
@@ -260,14 +261,14 @@ Every path that differs from `upstream/main`, grouped by feature.
 
 ### Upstream-triggered tasks
 
-- `packages/contracts/src/scheduledTask.ts`: the `upstream` schedule in both schedule unions
+- `packages/contracts/src/scheduledTask.ts`: the `upstream` schedule in both schedule unions, sharing the quota schedule's `cooldownMs`
 - `apps/server/src/fork/upstream/`
 - `apps/server/src/fork/projectHold.ts`
 - `apps/server/src/scheduledTasks/Schedule.ts`: an upstream task's next check, and `isSameSchedule`
 - `apps/server/src/scheduledTasks/ScheduledTaskService.ts`: the gate before a scheduled fire of an upstream task
 - `apps/server/src/orchestration-v2/runtimeLayer.ts`: `UpstreamGate.layer` for the scheduled task service
 - `apps/web/src/components/settings/scheduledTasksSettings.logic.ts`: the upstream label, draft mode, and `DeclaredSchedule`
-- `apps/web/src/components/settings/ScheduledTasksSettings.tsx`: the read-only upstream description
+- `apps/web/src/components/settings/ScheduledTasksSettings.tsx`: the read-only upstream description, with its cooldown
 - `apps/mobile/src/features/settings/scheduledTaskDraft.ts`: the upstream draft mode and pass-through
 - `apps/mobile/src/features/settings/SettingsScheduledTasksRouteScreen.tsx`: the upstream label and the read-only description
 - `apps/web/src/i18n/translations/`, `apps/mobile/src/i18n/translations/`: its strings

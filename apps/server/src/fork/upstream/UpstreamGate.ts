@@ -1,4 +1,5 @@
 import type { ScheduledTask } from "@t3tools/contracts";
+import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -10,6 +11,7 @@ import * as ServerConfig from "../../config.ts";
 import * as ProjectService from "../../project/ProjectService.ts";
 import * as VcsProcess from "../../vcs/VcsProcess.ts";
 import * as ProjectHold from "../projectHold.ts";
+import { cooldownReason } from "../quota/quotaVerdict.ts";
 import { parseRemoteRef, upstreamVerdict } from "./upstreamVerdict.ts";
 
 export interface UpstreamDecision {
@@ -61,6 +63,14 @@ const make = Effect.gen(function* () {
     if (upstream === null || base === null) {
       return { go: false, reason: "upstream and base must be <remote>/<branch>" };
     }
+    // Before the fetch: upstream lands commits all day, and a cooling task needn't look. The head
+    // isn't marked fired while it cools, so the first check after it runs for whatever is newest.
+    const cooldown = cooldownReason(
+      task.lastRunAt === null ? null : Date.parse(task.lastRunAt),
+      schedule.cooldownMs,
+      yield* Clock.currentTimeMillis,
+    );
+    if (cooldown !== null) return { go: false, reason: cooldown };
     const hold = yield* projectHold(task).pipe(
       Effect.catch((cause) =>
         Effect.succeed(`could not list the project's threads (${String(cause)})`),

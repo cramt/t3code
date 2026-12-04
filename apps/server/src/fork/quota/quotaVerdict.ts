@@ -120,7 +120,7 @@ export function stallReason(createdAtMs: ReadonlyArray<number>, nowMs: number): 
 }
 
 /**
- * Why a quota task is still cooling down, or null. Counted from the last run's start: the project
+ * Why a quota or upstream task is still cooling down, or null. Counted from the last run's start: the project
  * hold already covers the run itself, so a cooldown shorter than a run adds nothing.
  */
 export function cooldownReason(
