@@ -203,6 +203,11 @@ const ScheduledTaskUpsertWebhookSchedule = Schema.Struct({
     "Run per webhook request. Prompt can use {{body.path}}, {{headers.name}}, {{query.name}}, {{body}}, {{request}}.",
 });
 
+/** Fork: the gated kinds' minimum time between run starts (FORK.md, "Quota-gated tasks"). */
+const ScheduledTaskCooldownMs = Schema.optional(
+  ScheduledTaskIntervalMs.check(Schema.isGreaterThanOrEqualTo(MIN_SCHEDULED_TASK_INTERVAL_MS)),
+).annotate({ description: "Min time between run starts. Default: none." });
+
 /**
  * Fork (FORK.md, "Quota-gated tasks"): checks every `checkEveryMs` and runs only while the provider
  * quota the run would spend is ahead of pace, so otherwise-wasted quota does the work.
@@ -223,9 +228,7 @@ const ScheduledTaskQuotaSchedule = Schema.Struct({
     description:
       "Free space needed on the project's checkout, the temp dir and the server's data dir. Default: not checked.",
   }),
-  cooldownMs: Schema.optional(
-    ScheduledTaskIntervalMs.check(Schema.isGreaterThanOrEqualTo(MIN_SCHEDULED_TASK_INTERVAL_MS)),
-  ).annotate({ description: "Min time between run starts. Default: none." }),
+  cooldownMs: ScheduledTaskCooldownMs,
 }).annotate({
   description: "Run whenever quota is ahead of pace and the project has no live thread.",
 });
@@ -242,6 +245,7 @@ const ScheduledTaskUpstreamSchedule = Schema.Struct({
   ),
   upstream: TrimmedNonEmptyString.annotate({ description: "upstream/main" }),
   base: TrimmedNonEmptyString.annotate({ description: "origin/main" }),
+  cooldownMs: ScheduledTaskCooldownMs,
 }).annotate({ description: "Run once per new upstream head the base lacks." });
 
 /** Accept legacy sub-minute schedules so users can still manage them. */

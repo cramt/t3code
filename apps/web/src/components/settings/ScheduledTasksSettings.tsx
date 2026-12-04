@@ -2089,6 +2089,9 @@ function ScheduledTaskEditorForm({
             ) : draft.scheduleMode === "upstream" && draft.declared?.type === "upstream" ? (
               <p className="text-sm text-muted-foreground">
                 {gt`Fetches every ${{ minutes: Math.round(draft.declared.checkEveryMs / 60_000) }} min and runs once for each new head of ${{ upstream: draft.declared.upstream }} that ${{ base: draft.declared.base }} doesn't contain, while the project has no live thread.`}
+                {draft.declared.cooldownMs === undefined
+                  ? null
+                  : ` ${gt`At most one run every ${{ hours: Math.round((draft.declared.cooldownMs / 3_600_000) * 10) / 10 }} h.`}`}
               </p>
             ) : draft.scheduleMode === "webhook" ? (
               <div className="space-y-4">

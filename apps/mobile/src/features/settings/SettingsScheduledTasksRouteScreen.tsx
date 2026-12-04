@@ -1193,6 +1193,9 @@ function TaskForm({
           ) : draft.schedule.mode === "upstream" && draft.schedule.declared?.type === "upstream" ? (
             <Text className="border-t border-border-subtle px-4 py-3 text-sm text-foreground-muted">
               {gt`Fetches every ${{ minutes: Math.round(draft.schedule.declared.checkEveryMs / 60_000) }} min and runs once for each new head of ${{ upstream: draft.schedule.declared.upstream }} that ${{ base: draft.schedule.declared.base }} doesn't contain, while the project has no live thread.`}
+              {draft.schedule.declared.cooldownMs === undefined
+                ? null
+                : ` ${gt`At most one run every ${{ hours: Math.round((draft.schedule.declared.cooldownMs / 3_600_000) * 10) / 10 }} h.`}`}
             </Text>
           ) : draft.schedule.mode === "fixed_time" ? (
             <>
