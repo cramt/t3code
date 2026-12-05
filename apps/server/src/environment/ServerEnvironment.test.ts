@@ -23,6 +23,7 @@ import {
   RELAY_URL_SECRET,
 } from "../cloud/config.ts";
 import * as ServerConfig from "../config.ts";
+import * as ServerSettings from "../serverSettings.ts";
 import * as ServerEnvironment from "./ServerEnvironment.ts";
 
 const layerServerEnvironment = (baseDir: string) =>
@@ -366,6 +367,28 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("ServerEnvironmen
         const disabled = yield* serverEnvironment.getDescriptor;
         expect(disabled.capabilities.agentActivityPublishing).toBe(false);
       }).pipe(Effect.provide(layerTest));
+    }),
+  );
+
+  it.effect.each([
+    { kokoro: "", providers: ["gemini"] },
+    { kokoro: "http://127.0.0.1:5000", providers: ["gemini", "kokoro"] },
+  ])("offers Kokoro only when the settings name its endpoint ($kokoro)", ({ kokoro, providers }) =>
+    Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const baseDir = yield* fileSystem.makeTempDirectoryScoped({
+        prefix: "t3-server-environment-kokoro-test-",
+      });
+      const descriptor = yield* Effect.gen(function* () {
+        return yield* (yield* ServerEnvironment.ServerEnvironment).getDescriptor;
+      }).pipe(
+        Effect.provide(
+          layerServerEnvironment(baseDir).pipe(
+            Layer.provide(ServerSettings.layerTest({ speechSynthesisEndpoints: { kokoro } })),
+          ),
+        ),
+      );
+      expect(descriptor.capabilities.spokenReplyProviders).toEqual(providers);
     }),
   );
 

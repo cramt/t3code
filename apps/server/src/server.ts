@@ -1474,7 +1474,9 @@ const layerMakeServer = Layer.unwrap(
       Layer.provideMerge(layerRuntimeServices),
       Layer.provideMerge(
         McpSessionRegistry.layer.pipe(
-          Layer.provide(ServerEnvironment.layer.pipe(Layer.provide(ServerSecretStore.layer))),
+          // Fork: layers memoize by identity, so a bare ServerEnvironment.layer built here first
+          // would be the instance the routes get too, without the settings its Kokoro check reads.
+          Layer.provide(layerServerEnvironment),
         ),
       ),
       Layer.provide(layerActivation),

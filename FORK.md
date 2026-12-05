@@ -331,7 +331,7 @@ Every path that differs from `upstream/main`, grouped by feature.
 - `apps/server/src/speech/http.test.ts`: the `SpeechSynthesis` mock
 - `apps/server/src/serverSettings.test.ts`: `gemini` in the credential fixtures
 - `apps/server/src/sourceControl/sourceControlHostSecrets.test.ts`: `gemini` in the credential fixture
-- `apps/server/src/server.ts`: `SpeechSynthesis.layer` merged with `CloudSpeech.layer`, and server settings for the environment's capabilities
+- `apps/server/src/server.ts`: `SpeechSynthesis.layer` merged with `CloudSpeech.layer`, and server settings for the environment's capabilities (`McpSessionRegistry` gets the same `layerServerEnvironment`: layers memoize by identity, so a bare `ServerEnvironment.layer` built first left the routes' instance without settings and Kokoro never showed up)
 - `apps/server/src/environment/ServerEnvironment.ts`: the `spokenReplies` and `spokenReplyProviders` capabilities
 - `apps/web/src/speech/spokenReplies/`
 - `apps/web/src/components/settings/SpokenRepliesSettings.tsx`
