@@ -5,20 +5,25 @@ import { getCloudSpeechKeys, setCloudSpeechKey } from "@t3tools/client-runtime/v
 import {
   AuthSettingsWriteScope,
   CloudSpeechApiKey,
+  DEFAULT_KOKORO_BACKEND,
   DEFAULT_SPEECH_SYNTHESIS_BACKEND,
   GEMINI_TTS_MODELS,
   GEMINI_TTS_VOICES,
+  KOKORO_TTS_VOICES,
+  spokenReplyProviders,
   type EnvironmentId,
   type GeminiTtsModel,
   type GeminiTtsVoice,
+  type KokoroTtsVoice,
   type SpeechSynthesisBackend,
+  type SpeechSynthesisProvider,
 } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import { Atom, AsyncResult } from "effect/reactivity";
 import { T, useGT, Var } from "gt-react";
-import { PlayIcon, SquareIcon, VolumeXIcon } from "lucide-react";
+import { CpuIcon, PlayIcon, SquareIcon, VolumeXIcon } from "lucide-react";
 import { useState } from "react";
 
 import { updateClientSettings, useClientSettings } from "../../hooks/useSettings";
@@ -52,8 +57,10 @@ import { SettingsRow, SettingsSection } from "./settingsLayout";
 import { useSearchableSetting } from "./settingsSearch";
 
 const OFF = "off";
-/** A product name, shown untranslated. */
+/** Product names, shown untranslated. */
 const GEMINI = "Gemini";
+const KOKORO = "Kokoro";
+const PROVIDER_NAMES: Record<SpeechSynthesisProvider, string> = { gemini: GEMINI, kokoro: KOKORO };
 const MODEL_LABELS: Record<GeminiTtsModel, string> = {
   "gemini-3.8-flash-tts": "Gemini 3.8 Flash TTS",
   "gemini-3.8-flash-lite-tts": "Gemini 3.8 Flash Lite TTS",
@@ -64,6 +71,24 @@ const isApiKey = Schema.is(CloudSpeechApiKey);
 function GeminiLogo() {
   return <ProviderPackageIcon icon={geminiIcon} aria-hidden className="size-4 shrink-0" />;
 }
+
+function ProviderLogo({ provider }: { provider: SpeechSynthesisProvider }) {
+  return provider === "kokoro" ? (
+    <CpuIcon aria-hidden className="size-4 shrink-0" />
+  ) : (
+    <GeminiLogo />
+  );
+}
+
+/** `af_heart` → `Heart`: Kokoro's ids carry accent and gender in the prefix, shown apart. */
+const kokoroVoiceName = (voice: KokoroTtsVoice) => voice.slice(3, 4).toUpperCase() + voice.slice(4);
+
+const backendVoiceName = (backend: SpeechSynthesisBackend) =>
+  backend.provider === "kokoro" ? kokoroVoiceName(backend.voice) : backend.voice;
+
+// One select item per environment and backend it offers.
+const choiceValue = (environmentId: EnvironmentId, provider: SpeechSynthesisProvider) =>
+  `${environmentId}\n${provider}`;
 
 // Per environment, not shared: key presence must be read fresh after saving one here.
 function useGeminiKeyPresence(prepared: PreparedConnection | null) {
@@ -156,6 +181,14 @@ function GeminiKeyRow({ environmentId, label }: { environmentId: EnvironmentId; 
   );
 }
 
+function KokoroVoiceTraits({ voice }: { voice: KokoroTtsVoice }) {
+  const gt = useGT();
+  const { accent, gender } = KOKORO_TTS_VOICES[voice];
+  const accentLabel = accent === "american" ? gt`American` : gt`British`;
+  const genderLabel = gender === "female" ? gt`female` : gt`male`;
+  return <>{gt`${{ accent: accentLabel }} · ${{ gender: genderLabel }}`}</>;
+}
+
 /** Settings → Voice → Spoken replies: which backend reads replies aloud, and when. */
 export function SpokenRepliesSettings() {
   const gt = useGT();
@@ -164,43 +197,56 @@ export function SpokenRepliesSettings() {
   const voice = useSpokenReplyVoice();
   const previewing = useAtomValue(spokenReplyAtom, (playing) => playing?.key === PREVIEW_KEY);
   const { environments } = useEnvironments();
-  const capable = environments.filter(
-    (environment) => environment.serverConfig?.environment.capabilities.spokenReplies,
+  const capable = environments.flatMap((environment) => {
+    const providers = spokenReplyProviders(environment.serverConfig?.environment.capabilities);
+    return providers.length > 0 ? [{ environment, providers }] : [];
+  });
+  const choices = new Map(
+    capable.flatMap(({ environment, providers }) =>
+      providers.map((provider) => [
+        choiceValue(environment.environmentId, provider),
+        { environmentId: environment.environmentId, provider },
+      ]),
+    ),
   );
   const chosen = environments.find(
     (environment) => environment.environmentId === spoken?.environmentId,
   );
-  const value = spoken ? spoken.environmentId : OFF;
+  const value = spoken ? choiceValue(spoken.environmentId, spoken.backend.provider) : OFF;
   const declared = useDeclaredReplyVoice(spoken?.environmentId ?? null);
   const declaringLabel = chosen?.label ?? gt`the server`;
   const backend = declared ?? spoken?.backend ?? DEFAULT_SPEECH_SYNTHESIS_BACKEND;
-  const updateBackend = (next: Partial<Omit<SpeechSynthesisBackend, "provider">>) =>
-    spoken &&
-    void updateClientSettings({
-      spokenReplies: { ...spoken, backend: { ...spoken.backend, ...next } },
-    });
+  const updateBackend = (next: SpeechSynthesisBackend) =>
+    spoken && void updateClientSettings({ spokenReplies: { ...spoken, backend: next } });
 
   return (
     <SettingsSection id="voice-spoken-replies" title={gt`Spoken replies`}>
       <SettingsRow
         {...setting("spoken-replies")}
         title={gt`Read replies with`}
-        description={gt`Hear the agent’s final reply of a turn. Code and links are skipped, and long replies are shortened. Each reply is one request against the key’s quota.`}
+        description={gt`Hear the agent’s final reply of a turn. Code and links are skipped, and long replies are shortened. With Gemini, each reply is one request against the key’s quota.`}
         control={
           <Select
             value={value}
             onValueChange={(next) => {
               if (!next || next === value) return;
+              const choice = choices.get(next);
+              if (next !== OFF && !choice) return;
               stopSpokenReply();
+              const previous = spoken?.backend;
               void updateClientSettings({
-                spokenReplies:
-                  next === OFF
-                    ? null
-                    : {
-                        environmentId: next as EnvironmentId,
-                        backend,
-                        autoSpeak: spoken?.autoSpeak ?? true,
-                      },
+                spokenReplies: choice
+                  ? {
+                      environmentId: choice.environmentId,
+                      backend:
+                        previous?.provider === choice.provider
+                          ? previous
+                          : choice.provider === "kokoro"
+                            ? DEFAULT_KOKORO_BACKEND
+                            : DEFAULT_SPEECH_SYNTHESIS_BACKEND,
+                      autoSpeak: spoken?.autoSpeak ?? true,
+                    }
+                  : null,
               });
             }}
           >
@@ -211,11 +257,15 @@ export function SpokenRepliesSettings() {
             >
               <SelectValue>
                 <span className="flex min-w-0 items-center gap-2">
-                  {spoken ? <GeminiLogo /> : <VolumeXIcon aria-hidden className="size-4" />}
+                  {spoken ? (
+                    <ProviderLogo provider={backend.provider} />
+                  ) : (
+                    <VolumeXIcon aria-hidden className="size-4" />
+                  )}
                   <span className="truncate">
                     {spoken ? (
                       <>
-                        {GEMINI}
+                        {PROVIDER_NAMES[backend.provider]}
                         <span className="text-muted-foreground">
                           {" via "}
                           {chosen?.label ?? gt`unavailable environment`}
@@ -235,27 +285,34 @@ export function SpokenRepliesSettings() {
                   <T>Off</T>
                 </span>
               </SelectItem>
-              {capable.map((environment) => (
+              {capable.map(({ environment, providers }) => (
                 <SelectGroup key={environment.environmentId}>
                   <SelectGroupLabel>
                     <T>
-                      Cloud via <Var>{environment.label}</Var>
+                      Via <Var>{environment.label}</Var>
                     </T>
                   </SelectGroupLabel>
-                  <SelectItem
-                    value={environment.environmentId}
-                    aria-label={gt`${{ provider: GEMINI }} via ${{ environment: environment.label }}`}
-                  >
-                    <span className="flex items-center gap-2">
-                      <GeminiLogo />
-                      {GEMINI}
-                    </span>
-                  </SelectItem>
+                  {providers.map((provider) => (
+                    <SelectItem
+                      key={provider}
+                      value={choiceValue(environment.environmentId, provider)}
+                      aria-label={gt`${{ provider: PROVIDER_NAMES[provider] }} via ${{ environment: environment.label }}`}
+                    >
+                      <span className="flex items-center gap-2">
+                        <ProviderLogo provider={provider} />
+                        {PROVIDER_NAMES[provider]}
+                        <span className="text-muted-foreground">
+                          {provider === "kokoro"
+                            ? gt({ context: "speech runs on the server" })`Local`
+                            : gt({ context: "speech runs in a cloud service" })`Cloud`}
+                        </span>
+                      </span>
+                    </SelectItem>
+                  ))}
                 </SelectGroup>
               ))}
-              {spoken &&
-              !capable.some((environment) => environment.environmentId === spoken.environmentId) ? (
-                <SelectItem value={spoken.environmentId}>
+              {spoken && !choices.has(value) ? (
+                <SelectItem value={value}>
                   <T>Chosen environment (unavailable)</T>
                 </SelectItem>
               ) : null}
@@ -263,7 +320,7 @@ export function SpokenRepliesSettings() {
           </Select>
         }
       >
-        {spoken && chosen ? (
+        {spoken && chosen && backend.provider === "gemini" ? (
           <GeminiKeyRow environmentId={spoken.environmentId} label={chosen.label} />
         ) : null}
       </SettingsRow>
@@ -275,42 +332,72 @@ export function SpokenRepliesSettings() {
             description={
               declared
                 ? gt`Set in ${{ environment: declaringLabel }}’s config.`
-                : gt`Flash Lite answers faster; both share the free tier’s small daily allowance.`
+                : backend.provider === "kokoro"
+                  ? gt`Kokoro runs on ${{ environment: declaringLabel }}, with no quota. Its voices speak English.`
+                  : gt`Flash Lite answers faster; both share the free tier’s small daily allowance.`
             }
             control={
               <div className="flex flex-wrap items-center gap-1.5">
-                <Select
-                  disabled={declared !== null}
-                  value={backend.model}
-                  onValueChange={(model) => model && updateBackend({ model })}
-                >
-                  <SelectTrigger size="sm" aria-label={gt`Voice model`} className="w-auto">
-                    <SelectValue>{MODEL_LABELS[backend.model]}</SelectValue>
-                  </SelectTrigger>
-                  <SelectPopup align="end" alignItemWithTrigger={false}>
-                    {GEMINI_TTS_MODELS.map((model) => (
-                      <SelectItem key={model} value={model}>
-                        {MODEL_LABELS[model]}
-                      </SelectItem>
-                    ))}
-                  </SelectPopup>
-                </Select>
-                <Select
-                  disabled={declared !== null}
-                  value={backend.voice}
-                  onValueChange={(next) => next && updateBackend({ voice: next as GeminiTtsVoice })}
-                >
-                  <SelectTrigger size="sm" aria-label={gt`Voice`} className="w-auto">
-                    <SelectValue>{backend.voice}</SelectValue>
-                  </SelectTrigger>
-                  <SelectPopup align="end" alignItemWithTrigger={false}>
-                    {Object.entries(GEMINI_TTS_VOICES).map(([name, character]) => (
-                      <SelectItem key={name} value={name}>
-                        {name} <span className="text-muted-foreground">· {character}</span>
-                      </SelectItem>
-                    ))}
-                  </SelectPopup>
-                </Select>
+                {backend.provider === "kokoro" ? (
+                  <Select
+                    disabled={declared !== null}
+                    value={backend.voice}
+                    onValueChange={(next) =>
+                      next && updateBackend({ provider: "kokoro", voice: next as KokoroTtsVoice })
+                    }
+                  >
+                    <SelectTrigger size="sm" aria-label={gt`Voice`} className="w-auto">
+                      <SelectValue>{kokoroVoiceName(backend.voice)}</SelectValue>
+                    </SelectTrigger>
+                    <SelectPopup align="end" alignItemWithTrigger={false}>
+                      {(Object.keys(KOKORO_TTS_VOICES) as KokoroTtsVoice[]).map((name) => (
+                        <SelectItem key={name} value={name}>
+                          {kokoroVoiceName(name)}{" "}
+                          <span className="text-muted-foreground">
+                            · <KokoroVoiceTraits voice={name} />
+                          </span>
+                        </SelectItem>
+                      ))}
+                    </SelectPopup>
+                  </Select>
+                ) : (
+                  <>
+                    <Select
+                      disabled={declared !== null}
+                      value={backend.model}
+                      onValueChange={(model) => model && updateBackend({ ...backend, model })}
+                    >
+                      <SelectTrigger size="sm" aria-label={gt`Voice model`} className="w-auto">
+                        <SelectValue>{MODEL_LABELS[backend.model]}</SelectValue>
+                      </SelectTrigger>
+                      <SelectPopup align="end" alignItemWithTrigger={false}>
+                        {GEMINI_TTS_MODELS.map((model) => (
+                          <SelectItem key={model} value={model}>
+                            {MODEL_LABELS[model]}
+                          </SelectItem>
+                        ))}
+                      </SelectPopup>
+                    </Select>
+                    <Select
+                      disabled={declared !== null}
+                      value={backend.voice}
+                      onValueChange={(next) =>
+                        next && updateBackend({ ...backend, voice: next as GeminiTtsVoice })
+                      }
+                    >
+                      <SelectTrigger size="sm" aria-label={gt`Voice`} className="w-auto">
+                        <SelectValue>{backend.voice}</SelectValue>
+                      </SelectTrigger>
+                      <SelectPopup align="end" alignItemWithTrigger={false}>
+                        {Object.entries(GEMINI_TTS_VOICES).map(([name, character]) => (
+                          <SelectItem key={name} value={name}>
+                            {name} <span className="text-muted-foreground">· {character}</span>
+                          </SelectItem>
+                        ))}
+                      </SelectPopup>
+                    </Select>
+                  </>
+                )}
                 <Button
                   type="button"
                   size="icon-sm"
@@ -325,7 +412,7 @@ export function SpokenRepliesSettings() {
                           key: PREVIEW_KEY,
                           prepared: voice.prepared,
                           backend: voice.backend,
-                          text: gt`Hi, I’m ${{ voice: backend.voice }}. The build passed and the fix is pushed.`,
+                          text: gt`Hi, I’m ${{ voice: backendVoiceName(backend) }}. The build passed and the fix is pushed.`,
                         })
                   }
                 >

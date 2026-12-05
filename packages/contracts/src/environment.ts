@@ -10,6 +10,7 @@ import {
   TrimmedNonEmptyString,
 } from "./baseSchemas.ts";
 import { SourceControlProviderKind } from "./sourceControl.ts";
+import { SpeechSynthesisProvider } from "./speechSynthesis.ts";
 
 export const ORCHESTRATION_PROTOCOL_VERSION = 2;
 export const ORCHESTRATION_PROTOCOL_VERSION_TEXT = "2";
@@ -222,6 +223,8 @@ export const ExecutionEnvironmentCapabilities = Schema.Struct({
   cloudVoiceTranscription: Schema.optionalKey(Schema.Boolean),
   /** Server answers `/api/voice/speak`, reading replies aloud through a cloud TTS backend. */
   spokenReplies: Schema.optionalKey(Schema.Boolean),
+  /** The backends it reads aloud with (read through `spokenReplyProviders`); absent means Gemini only. */
+  spokenReplyProviders: Schema.optionalKey(Schema.Array(SpeechSynthesisProvider)),
   /**
    * The server config's flags of the same names. A server that names them here lets a client
    * load the shell snapshot before the socket opens, and answers its `resumeFrom`.

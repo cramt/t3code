@@ -1461,6 +1461,12 @@ export const ServerVoiceDefaults = Schema.Struct({
 });
 export type ServerVoiceDefaults = typeof ServerVoiceDefaults.Type;
 
+/** Empty is not configured; otherwise an http(s) base URL such as `http://127.0.0.1:8880`. */
+const SpeechSynthesisEndpoint = TrimmedString.check(Schema.isPattern(/^(?:https?:\/\/\S+)?$/u));
+export const SpeechSynthesisEndpoints = Schema.Struct({
+  kokoro: SpeechSynthesisEndpoint.pipe(Schema.withDecodingDefaultKey(Effect.succeed(""))),
+});
+
 export const ServerSettings = Schema.Struct({
   // Null means unmigrated; empty is authoritative and must not resurrect cleared preferences.
   favorites: Schema.NullOr(ModelFavorites).pipe(Schema.withDecodingDefault(Effect.succeed(null))),
@@ -1504,6 +1510,10 @@ export const ServerSettings = Schema.Struct({
   ),
   voice: ServerVoiceDefaults.pipe(
     Schema.withDecodingDefault(Effect.succeed({ transcription: null, replies: null })),
+  ),
+  /** Local TTS servers this server forwards spoken replies to; written by its owner's config only. */
+  speechSynthesisEndpoints: SpeechSynthesisEndpoints.pipe(
+    Schema.withDecodingDefault(Effect.succeed({ kokoro: "" })),
   ),
   speechModelId: Schema.String.pipe(
     Schema.withDecodingDefault(Effect.succeed("handy-computer/parakeet-unified-en-0.6b-gguf")),

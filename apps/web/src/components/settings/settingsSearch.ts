@@ -677,14 +677,18 @@ export const SETTINGS_SEARCH_ITEMS = [
     title: msg("Read replies with"),
     to: "/settings/voice",
     searchTerms: [
-      msg("spoken replies read aloud text to speech tts voice speaker listen Gemini Google"),
+      msg(
+        "spoken replies read aloud text to speech tts voice speaker listen Gemini Google Kokoro local",
+      ),
     ],
   },
   {
     id: "spoken-replies-voice",
     title: msg("Reply voice"),
     to: "/settings/voice",
-    searchTerms: [msg("spoken replies tts voice speaker Kore Puck Gemini flash lite model")],
+    searchTerms: [
+      msg("spoken replies tts voice speaker Kore Puck Gemini flash lite model Kokoro Heart"),
+    ],
   },
   {
     id: "spoken-replies-auto",

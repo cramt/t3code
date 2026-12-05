@@ -21136,16 +21136,28 @@
     "/ 30 s"
   ],
   "18182be232ec750c": "Nie udało się zapisać klucza. Sprawdź połączenie i spróbuj ponownie.",
+  "0443ae4b84452c02": "Amerykański",
+  "892e461f671544f7": "Brytyjski",
+  "2a5ac4430de515fa": "kobiecy",
+  "7ae85e09cdac4899": "męski",
+  "614289cb96e67e00": [["accent"], " · ", ["gender"]],
   "954873750815a6f6": "the server",
   "1e4894569ffee27b": "Odpowiedzi głosowe",
   "d1884af36a909f41": "Czytaj odpowiedzi za pomocą",
-  "0b83cbdae7641b8e": "Posłuchaj końcowej odpowiedzi z każdej tury. Kod i linki są pomijane, a długie odpowiedzi skracane. Każda odpowiedź to jedno żądanie w ramach limitu klucza.",
+  "da74f1496ecae7e8": "Posłuchaj końcowej odpowiedzi agenta w turze. Kod i linki są pomijane, a długie odpowiedzi skracane. Z Gemini każda odpowiedź to jedno żądanie z limitu klucza.",
   "53e6bb4bce806746": "niedostępne środowisko",
+  "f3e2c437dcb20f4b": "Lokalnie",
+  "8151fbb1684ce4b3": "Chmura",
   "ccd2d88e2ac218aa": "Głos odpowiedzi",
   "2826e93575ba7bc9": ["Set in ", ["environment"], "’s config."],
+  "ee27a360b8bdd90d": [
+    "Kokoro działa na ",
+    ["environment"],
+    ", bez limitu. Jego głosy mówią po angielsku."
+  ],
   "e85d627d7bd35b9d": "Flash Lite odpowiada szybciej; oba modele dzielą niewielki dzienny limit bezpłatnego planu.",
-  "fad18d28de69d4c2": "Model głosowy",
   "c9fdb65e43b1029c": "Głos",
+  "fad18d28de69d4c2": "Model głosowy",
   "95be9183d2878d55": "Zatrzymaj podgląd",
   "1b4842c4120a3aba": "Podgląd głosu",
   "d11d53722244ef59": [
@@ -21183,8 +21195,8 @@
     },
     ", aby dodał klucz API Gemini."
   ],
-  "0380a55af2abd035": [
-    "Chmura przez ",
+  "3b173839239c30ad": [
+    "Przez ",
     {
       "i": 1,
       "v": "v"
@@ -22010,6 +22022,13 @@
   "c613b9c5d54f3c91": "Odśwież mikrofony",
   "1119a2b45988a069": "Na tym Macu",
   "23196cabaa71f1da": "Na środowisku",
+  "0380a55af2abd035": [
+    "Chmura przez ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "e69e34d4f44d4136": "Wbudowane",
   "cddc988a3dec56bf": "Używa najnowszego commita gałęzi zdalnej śledzonej przez gałąź bazową, nawet gdy jej nazwa się różni. W przeciwnym razie używa gałęzi o tej samej nazwie na origin. Jeśli takiej gałęzi zdalnej nie ma, używa Twojej gałęzi lokalnej.",
   "16c4d5f3c37666d0": "Zresetuj początek nowych worktree od zdalnego repo do domyślnego",
@@ -22240,8 +22259,8 @@
   "81770023a27be38a": "mowa głos transkrypcja słownik nazwy glosariusz alias",
   "85ee6e84044167f7": "mowa głos transkrypcja słownik współdzielony słownik zespół środowisko glosariusz",
   "a50d607b7b8b5313": "mowa głos transkrypt czyszczenie dostawca model przetwarzanie końcowe",
-  "a069f3ed3c75d947": "odpowiedzi głosowe czytanie na głos zamiana tekstu na mowę tts głos głośnik słuchanie Gemini Google",
-  "21e62677741e7270": "odpowiedzi głosowe tts głos głośnik Kore Puck Gemini Flash Lite model",
+  "579f856e4b702c4c": "czytane odpowiedzi czytaj na głos zamiana tekstu na mowę tts głos głośnik słuchaj Gemini Google Kokoro lokalnie",
+  "b33c9c77bbac2ddf": "czytane odpowiedzi tts głos głośnik Kore Puck Gemini flash lite model Kokoro Heart",
   "c95072a3a0fe018b": "odpowiedzi głosowe automatyczne czytanie na głos po zakończeniu bez rąk",
   "6a8e01b8ad05ad37": "mowa głos czyszczenie przepraszam odwołaj to popraw błąd",
   "dcbb63960222cddf": "głos mowa vad silero pauzy szum",

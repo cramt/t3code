@@ -3,11 +3,7 @@ import { createEndpointer, settledCallRun } from "@t3tools/client-runtime/call-m
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import { deriveLatestThreadRun } from "@t3tools/client-runtime/state/thread-execution";
 import type { VoiceInputState } from "@t3tools/client-runtime/voice-input";
-import {
-  DEFAULT_SPEECH_SYNTHESIS_BACKEND,
-  type RunId,
-  type ScopedThreadRef,
-} from "@t3tools/contracts";
+import type { RunId, ScopedThreadRef } from "@t3tools/contracts";
 import { Atom } from "effect/reactivity";
 import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
 import { useGT } from "gt-react-native";
@@ -17,7 +13,7 @@ import type { SharedValue } from "react-native-reanimated";
 import * as Dialog from "../../components/ui/Dialog";
 import { useStableCallback } from "../../lib/useStableCallback";
 import { environmentThreadDetails } from "../../state/threads";
-import { useDeclaredReplyVoice } from "../voice-input/declaredVoice";
+import { useServerReplyVoice } from "../voice-input/declaredVoice";
 import { spokenReplyConnectionAtom } from "../voice-input/voiceDestination";
 import { speakCallReply } from "./callReplyPlayer";
 import { dispatchCall, endCall, useCallPhase } from "./callModeStore";
@@ -177,8 +173,8 @@ export function useComposerCall(input: {
 
   const speakingId = call?.phase === "speaking" ? call.messageId : null;
   const readPrepared = useStableCallback(() => prepared);
-  const declaredVoice = useDeclaredReplyVoice(thread?.environmentId ?? null);
-  const readDeclaredVoice = useStableCallback(() => declaredVoice);
+  const replyVoice = useServerReplyVoice(thread?.environmentId ?? null);
+  const readReplyVoice = useStableCallback(() => replyVoice);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- plays the reply through the phone's audio output
   useEffect(() => {
     if (!thread || speakingId === null) return;
@@ -189,7 +185,7 @@ export function useComposerCall(input: {
     }
     void speakCallReply({
       prepared: connection,
-      backend: readDeclaredVoice() ?? DEFAULT_SPEECH_SYNTHESIS_BACKEND,
+      backend: readReplyVoice(),
       text: replyRef.current,
     }).then(({ outcome, error }) => {
       if (outcome === "failed")
@@ -199,7 +195,7 @@ export function useComposerCall(input: {
         );
       dispatchCall(thread, { type: "spoken" });
     });
-  }, [thread, speakingId, readPrepared, readDeclaredVoice, gt]);
+  }, [thread, speakingId, readPrepared, readReplyVoice, gt]);
 
   const wasInCall = useRef(false);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- hanging up mid-sentence drops that recording instead of sending it

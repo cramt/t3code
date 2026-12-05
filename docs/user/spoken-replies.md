@@ -4,9 +4,9 @@ Hear the agent's answer instead of reading it. When a turn finishes, T3 Code can
 
 ## Set it up
 
-1. Open **Settings → Voice → Spoken replies** and choose **Gemini** under the environment that should make the requests.
+1. Open **Settings → Voice → Spoken replies** and choose **Gemini** or, where the server runs it, **Kokoro** under the environment that should read replies. Kokoro needs no key; skip to step 3.
 2. If that environment has no Gemini API key yet, paste one. A free key from [Google AI Studio](https://aistudio.google.com/apikey) works. The key is shared with [Gemini dictation](./voice-input.md), so if you already dictate with Gemini there is nothing to add. To use a [secret reference](./secrets.md) instead of a pasted key, set it from **Transcribe with → Gemini**.
-3. Pick a model and a voice. **Gemini 3.8 Flash TTS** is the default and **Flash Lite** answers faster. Press the play button to preview the voice.
+3. Pick a voice (and, for Gemini, a model: **Gemini 3.8 Flash TTS** is the default and **Flash Lite** answers faster). Press the play button to preview the voice.
 4. Leave **Read replies automatically** on to hear each reply as its turn finishes in the open thread, or turn it off and use the speaker button on a reply.
 
 ## What gets read
@@ -14,9 +14,19 @@ Hear the agent's answer instead of reading it. When a turn finishes, T3 Code can
 - Only the final assistant message of a turn, not tool output or the agent's narration along the way.
 - Code blocks, tables, images, and URLs are skipped. Short inline code is read as a word, and links are read by their label.
 - Replies longer than about 1,500 characters are cut at a sentence boundary, so a long answer becomes a short summary of its start rather than minutes of audio.
-- Text is sent from your environment to Google for synthesis. Audio is played in your browser and not stored.
+- With Gemini, text is sent from your environment to Google for synthesis. With Kokoro it never leaves the server. Audio is played in your browser and not stored.
 
-## Quota
+## Kokoro on your own server
+
+A server whose owner runs the open [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) speech model next to it can read replies itself: no key, no quota, and nothing sent to a cloud. Its 28 voices speak English only, in American and British accents; text in other languages comes out mangled. The owner points the server at Kokoro's local address in its settings file:
+
+```json
+{ "speechSynthesisEndpoints": { "kokoro": "http://127.0.0.1:8880" } }
+```
+
+**Kokoro** then shows up under that environment in **Read replies with**. When the server's Kokoro isn't running, the reply shows an error instead of being read.
+
+## Gemini quota
 
 Each reply is one request, and previewing a voice counts as one too. Google's free tier is tight, and its limits apply to the key's whole Google Cloud project:
 
@@ -38,7 +48,7 @@ Press the phone button next to the microphone to talk to a thread hands-free. T3
 
 - Press **✓** on the recording to send before the pause, **✕** to hang up, or the red phone button at any time.
 - Calls use your dictation choice in **Settings → Voice** and the reply voice above (or the server's, see below). On Android, keep T3 Code open during a call.
-- Each exchange costs one transcription and one reply request against your Gemini quota.
+- With Gemini, each exchange costs one transcription and one reply request against your quota. With no voice chosen anywhere, a call uses the server's Kokoro when it has one, else Gemini.
 
 ## Set it up for every device
 
@@ -53,4 +63,4 @@ A server's owner can declare voice in its settings, so devices need no setup:
 }
 ```
 
-`transcription` is `"local"` (the server's own speech model, see [Voice input](./voice-input.md)) or a cloud provider such as `"gemini"`. A device that has never chosen a dictation destination uses that server that way, and follows the declaration if it changes later. Replies through that server use the declared voice. Choosing anything else in **Settings → Voice** (including **This device** on mobile) keeps that device's own choice.
+`transcription` is `"local"` (the server's own speech model, see [Voice input](./voice-input.md)) or a cloud provider such as `"gemini"`. A device that has never chosen a dictation destination uses that server that way, and follows the declaration if it changes later. Replies through that server use the declared voice; `{ "provider": "kokoro", "voice": "af_heart" }` declares the server's own Kokoro. Choosing anything else in **Settings → Voice** (including **This device** on mobile) keeps that device's own choice.

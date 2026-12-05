@@ -4,7 +4,8 @@ import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import { deriveLatestThreadRun } from "@t3tools/client-runtime/state/thread-execution";
 import {
   AuthOrchestrationOperateScope,
-  DEFAULT_SPEECH_SYNTHESIS_BACKEND,
+  defaultSpeechSynthesisBackend,
+  spokenReplyProviders,
   type EnvironmentId,
   type ScopedThreadRef,
 } from "@t3tools/contracts";
@@ -30,7 +31,7 @@ const NO_RUN_GIVE_UP_MS = 20_000;
 
 /**
  * The voice a call speaks with: the spoken-replies voice when one is set up, otherwise the voice
- * the call's own environment declares, else the default Gemini voice there.
+ * the call's own environment declares, else its own Kokoro, else the default Gemini voice there.
  */
 function useCallVoice(environmentId: EnvironmentId | null) {
   const configured = useSpokenReplyVoice();
@@ -39,9 +40,9 @@ function useCallVoice(environmentId: EnvironmentId | null) {
   const canOperate = useEnvironmentScope(environmentId, AuthOrchestrationOperateScope);
   const declared = useDeclaredReplyVoice(environmentId);
   if (configured) return { prepared: configured.prepared, backend: configured.backend };
-  const supported = environment?.serverConfig?.environment.capabilities.spokenReplies === true;
-  return supported && canOperate && prepared
-    ? { prepared, backend: declared ?? DEFAULT_SPEECH_SYNTHESIS_BACKEND }
+  const providers = spokenReplyProviders(environment?.serverConfig?.environment.capabilities);
+  return providers.length > 0 && canOperate && prepared
+    ? { prepared, backend: declared ?? defaultSpeechSynthesisBackend(providers) }
     : null;
 }
 

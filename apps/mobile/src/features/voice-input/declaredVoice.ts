@@ -4,7 +4,12 @@ import {
   declaredTranscription,
   shouldAdoptDeclared,
 } from "@t3tools/client-runtime/voice-defaults";
-import type { EnvironmentId, VoiceTranscriptionDestination } from "@t3tools/contracts";
+import {
+  defaultSpeechSynthesisBackend,
+  spokenReplyProviders,
+  type EnvironmentId,
+  type VoiceTranscriptionDestination,
+} from "@t3tools/contracts";
 import { File, Paths } from "expo-file-system";
 import { useEffect } from "react";
 
@@ -65,10 +70,15 @@ export function useAdoptDeclaredVoice() {
   }, [ready, grantKey, declaredKey]);
 }
 
-/** The voice a server declares for replies read through it, or null when it leaves it to devices. */
-export function useDeclaredReplyVoice(environmentId: EnvironmentId | null) {
+/**
+ * The voice for replies read through a server: the one it declares, else its own Kokoro when it
+ * runs one, else Gemini's default.
+ */
+export function useServerReplyVoice(environmentId: EnvironmentId | null) {
   const presentations = useAtomValue(environmentPresentations.presentationsAtom);
-  return environmentId
-    ? (presentations.get(environmentId)?.serverConfig?.settings?.voice?.replies ?? null)
-    : null;
+  const serverConfig = environmentId ? presentations.get(environmentId)?.serverConfig : undefined;
+  return (
+    serverConfig?.settings?.voice?.replies ??
+    defaultSpeechSynthesisBackend(spokenReplyProviders(serverConfig?.environment.capabilities))
+  );
 }

@@ -194,6 +194,8 @@ export function redactServerSettingsForClient(
   return redactMcpServerSecrets({
     ...shaped,
     secretProviders: withoutUnknownSecretProviderConfigs(shaped),
+    // Fork: clients learn what the endpoints serve from the environment's `spokenReplyProviders`.
+    speechSynthesisEndpoints: { kokoro: "" },
     // Older clients decode only "cliproxy" sources and reject the whole settings payload otherwise.
     usageLimitSources: client.httpUsageLimitSources
       ? shaped.usageLimitSources

@@ -19804,16 +19804,28 @@
     "/ 30 s"
   ],
   "18182be232ec750c": "Impossible d’enregistrer la clé. Vérifiez votre connexion et réessayez.",
+  "0443ae4b84452c02": "Américain",
+  "892e461f671544f7": "Britannique",
+  "2a5ac4430de515fa": "féminine",
+  "7ae85e09cdac4899": "masculine",
+  "614289cb96e67e00": [["accent"], " · ", ["gender"]],
   "954873750815a6f6": "the server",
   "1e4894569ffee27b": "Réponses vocales",
   "d1884af36a909f41": "Lire les réponses avec",
-  "0b83cbdae7641b8e": "Écoutez la réponse finale de chaque tour. Le code et les liens sont ignorés, et les réponses longues sont raccourcies. Chaque réponse compte pour une requête sur le quota de la clé.",
+  "da74f1496ecae7e8": "Écoutez la réponse finale de l’agent à la fin d’un tour. Le code et les liens sont ignorés, et les longues réponses sont raccourcies. Avec Gemini, chaque réponse est une requête sur le quota de la clé.",
   "53e6bb4bce806746": "environnement indisponible",
+  "f3e2c437dcb20f4b": "Local",
+  "8151fbb1684ce4b3": "Cloud",
   "ccd2d88e2ac218aa": "Voix des réponses",
   "2826e93575ba7bc9": ["Set in ", ["environment"], "’s config."],
+  "ee27a360b8bdd90d": [
+    "Kokoro tourne sur ",
+    ["environment"],
+    ", sans quota. Ses voix parlent anglais."
+  ],
   "e85d627d7bd35b9d": "Flash Lite répond plus vite ; les deux partagent la petite allocation quotidienne de l’offre gratuite.",
-  "fad18d28de69d4c2": "Modèle vocal",
   "c9fdb65e43b1029c": "Voix",
+  "fad18d28de69d4c2": "Modèle vocal",
   "95be9183d2878d55": "Arrêter l’aperçu",
   "1b4842c4120a3aba": "Aperçu de la voix",
   "d11d53722244ef59": [
@@ -19851,8 +19863,8 @@
     },
     " d’ajouter une clé d’API Gemini."
   ],
-  "0380a55af2abd035": [
-    "Cloud via ",
+  "3b173839239c30ad": [
+    "Via ",
     {
       "i": 1,
       "v": "v"
@@ -20650,6 +20662,13 @@
   "c613b9c5d54f3c91": "Actualiser les microphones",
   "1119a2b45988a069": "Sur ce Mac",
   "23196cabaa71f1da": "Dans un environnement",
+  "0380a55af2abd035": [
+    "Cloud via ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "e69e34d4f44d4136": "Intégrées",
   "cddc988a3dec56bf": "Utilise le dernier commit de la branche distante suivie par la branche de base, même si son nom diffère. Sinon, utilise la branche du même nom sur origin. Utilise votre branche locale si cette branche distante n’existe pas.",
   "16c4d5f3c37666d0": "Réinitialiser le démarrage des nouveaux worktrees depuis le remote à la valeur par défaut",
@@ -20874,8 +20893,8 @@
   "81770023a27be38a": "parole voix transcription vocabulaire noms glossaire alias",
   "85ee6e84044167f7": "parole voix transcription vocabulaire dictionnaire partagé équipe environnement glossaire",
   "a50d607b7b8b5313": "parole voix nettoyage de transcription fournisseur modèle post-traitement",
-  "a069f3ed3c75d947": "réponses vocales lire à voix haute synthèse vocale tts voix haut-parleur écouter Gemini Google",
-  "21e62677741e7270": "réponses vocales tts voix haut-parleur Kore Puck Gemini flash lite modèle",
+  "579f856e4b702c4c": "réponses parlées lire à voix haute synthèse vocale tts voix haut-parleur écouter Gemini Google Kokoro local",
+  "b33c9c77bbac2ddf": "réponses parlées tts voix haut-parleur Kore Puck Gemini flash lite modèle Kokoro Heart",
   "c95072a3a0fe018b": "réponses vocales lecture automatique à voix haute à la fin mains libres",
   "6a8e01b8ad05ad37": "parole voix nettoyage pardon oublie ça corriger erreur",
   "dcbb63960222cddf": "voix parole vad silero pauses bruit",

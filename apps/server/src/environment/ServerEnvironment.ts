@@ -24,6 +24,7 @@ import { resolveServiceLauncherMode } from "../cloud/serviceLauncherClient.ts";
 import * as ServerConfig from "../config.ts";
 import { databaseMigrationHead } from "../persistence/databaseMigrationHead.ts";
 import * as ProcessRunner from "../processRunner.ts";
+import * as ServerSettings from "../serverSettings.ts";
 import { isSpeechPlatformSupported } from "../speech/platform.ts";
 import { resolveServerEnvironmentLabel } from "./ServerEnvironmentLabel.ts";
 import { detectServerEnvironmentMachineKind } from "./ServerEnvironmentMachine.ts";
@@ -194,6 +195,8 @@ export const make = Effect.gen(function* () {
   const hostArchitecture = yield* HostProcess.Architecture;
   const hostLibc = hostPlatform === "linux" ? yield* HostProcess.LinuxLibc : undefined;
   const environmentId = yield* identity.getEnvironmentId;
+  // Fork: Kokoro is offered only where the owner's config names its local endpoint.
+  const serverSettings = yield* Effect.serviceOption(ServerSettings.ServerSettingsService);
   const cwdBaseName = path.basename(serverConfig.cwd).trim();
   const label = yield* resolveServerEnvironmentLabel({ cwdBaseName });
   const machine = yield* detectServerEnvironmentMachineKind();
@@ -348,12 +351,29 @@ export const make = Effect.gen(function* () {
     Effect.map(Option.getOrElse(() => lastAgentActivityPublishing)),
   );
 
+  const spokenReplyProviders = Option.match(serverSettings, {
+    onNone: () => Effect.succeed(["gemini"] as const),
+    onSome: (service) =>
+      service.getSettings.pipe(
+        Effect.map((settings) =>
+          settings.speechSynthesisEndpoints.kokoro
+            ? (["gemini", "kokoro"] as const)
+            : (["gemini"] as const),
+        ),
+        Effect.orElseSucceed(() => ["gemini"] as const),
+      ),
+  });
+
   return ServerEnvironment.of({
     getEnvironmentId: Effect.succeed(environmentId),
-    getDescriptor: agentActivityPublishing.pipe(
-      Effect.map((agentActivityPublishing) => ({
+    getDescriptor: Effect.all([agentActivityPublishing, spokenReplyProviders]).pipe(
+      Effect.map(([agentActivityPublishing, spokenReplyProviders]) => ({
         ...descriptor,
-        capabilities: { ...descriptor.capabilities, agentActivityPublishing },
+        capabilities: {
+          ...descriptor.capabilities,
+          agentActivityPublishing,
+          spokenReplyProviders,
+        },
       })),
     ),
   });
