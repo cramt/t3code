@@ -13,7 +13,7 @@ import type { SharedValue } from "react-native-reanimated";
 import * as Dialog from "../../components/ui/Dialog";
 import { useStableCallback } from "../../lib/useStableCallback";
 import { environmentThreadDetails } from "../../state/threads";
-import { useServerReplyVoice } from "../voice-input/declaredVoice";
+import { useReplyVoice } from "../voice-input/declaredVoice";
 import { spokenReplyConnectionAtom } from "../voice-input/voiceDestination";
 import { speakCallReply } from "./callReplyPlayer";
 import { dispatchCall, endCall, useCallPhase } from "./callModeStore";
@@ -57,8 +57,9 @@ export function useComposerCall(input: {
   const thread = stable.thread;
 
   const call = useCallPhase(thread);
+  const replyVoice = useReplyVoice(thread?.environmentId ?? null);
   const prepared = useAtomValue(
-    thread ? spokenReplyConnectionAtom(thread.environmentId) : NO_CONNECTION,
+    replyVoice ? spokenReplyConnectionAtom(replyVoice.environmentId) : NO_CONNECTION,
   );
   const structure = useAtomValue(
     call && thread ? environmentThreadDetails.quietThreadAtom(thread) : NO_THREAD,
@@ -173,19 +174,19 @@ export function useComposerCall(input: {
 
   const speakingId = call?.phase === "speaking" ? call.messageId : null;
   const readPrepared = useStableCallback(() => prepared);
-  const replyVoice = useServerReplyVoice(thread?.environmentId ?? null);
-  const readReplyVoice = useStableCallback(() => replyVoice);
+  const readReplyBackend = useStableCallback(() => replyVoice?.backend ?? null);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- plays the reply through the phone's audio output
   useEffect(() => {
     if (!thread || speakingId === null) return;
     const connection = readPrepared();
-    if (!connection) {
+    const backend = readReplyBackend();
+    if (!connection || !backend) {
       dispatchCall(thread, { type: "spoken" });
       return;
     }
     void speakCallReply({
       prepared: connection,
-      backend: readReplyVoice(),
+      backend,
       text: replyRef.current,
     }).then(({ outcome, error }) => {
       if (outcome === "failed")
@@ -195,7 +196,7 @@ export function useComposerCall(input: {
         );
       dispatchCall(thread, { type: "spoken" });
     });
-  }, [thread, speakingId, readPrepared, readReplyVoice, gt]);
+  }, [thread, speakingId, readPrepared, readReplyBackend, gt]);
 
   const wasInCall = useRef(false);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- hanging up mid-sentence drops that recording instead of sending it

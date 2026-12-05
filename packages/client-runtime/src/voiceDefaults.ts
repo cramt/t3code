@@ -36,6 +36,25 @@ export function declaredTranscription(
     : { kind: "cloud", environmentId: first.environmentId, provider: first.transcription };
 }
 
+/**
+ * The server that reads a thread's replies aloud: the thread's own when it declares a reply voice,
+ * else the one that declares for every device (lowest environment id, like dictation), else the
+ * thread's own with its default voice.
+ */
+export function replyEnvironment(
+  threadEnvironmentId: EnvironmentId,
+  environments: ReadonlyArray<Environment>,
+): EnvironmentId {
+  const declares = (environment: Environment) => Boolean(environment.voice?.replies);
+  const own = environments.find((environment) => environment.environmentId === threadEnvironmentId);
+  if (own && declares(own)) return threadEnvironmentId;
+  const declaring = environments
+    .filter(declares)
+    .map((environment) => environment.environmentId)
+    .sort((a, b) => a.localeCompare(b));
+  return declaring[0] ?? threadEnvironmentId;
+}
+
 /** Whether a device's saved grant should be replaced by the current declaration. */
 export function shouldAdoptDeclared(
   grant: { readonly id: string; readonly destination: unknown } | null,

@@ -1,6 +1,7 @@
 import { useAtomValue } from "@effect/atom-react";
 import { createEndpointer, settledCallRun } from "@t3tools/client-runtime/call-mode";
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
+import { replyEnvironment } from "@t3tools/client-runtime/voice-defaults";
 import { deriveLatestThreadRun } from "@t3tools/client-runtime/state/thread-execution";
 import {
   AuthOrchestrationOperateScope,
@@ -14,7 +15,7 @@ import { Atom } from "effect/reactivity";
 import { useEffect, useRef, useState } from "react";
 
 import { useStableCallback } from "../../hooks/useStableCallback";
-import { useEnvironment } from "../../state/environments";
+import { useEnvironment, useEnvironments } from "../../state/environments";
 import { useEnvironmentScope, usePreparedConnection } from "../../state/session";
 import { environmentThreadDetails } from "../../state/threads";
 import { readFinalReply } from "../spokenReplies/readFinalReply";
@@ -30,11 +31,21 @@ const LEVEL_SAMPLE_MS = 100;
 const NO_RUN_GIVE_UP_MS = 20_000;
 
 /**
- * The voice a call speaks with: the spoken-replies voice when one is set up, otherwise the voice
- * the call's own environment declares, else its own Kokoro, else the default Gemini voice there.
+ * The voice a call speaks with: the spoken-replies voice when one is set up, otherwise the server
+ * `replyEnvironment` picks, in the voice it declares, else its own Kokoro, else Gemini's default.
  */
-function useCallVoice(environmentId: EnvironmentId | null) {
+function useCallVoice(threadEnvironmentId: EnvironmentId | null) {
   const configured = useSpokenReplyVoice();
+  const { environments } = useEnvironments();
+  const environmentId = threadEnvironmentId
+    ? replyEnvironment(
+        threadEnvironmentId,
+        environments.map((environment) => ({
+          environmentId: environment.environmentId,
+          voice: environment.serverConfig?.settings?.voice,
+        })),
+      )
+    : null;
   const environment = useEnvironment(environmentId);
   const prepared = Option.getOrNull(usePreparedConnection(environmentId));
   const canOperate = useEnvironmentScope(environmentId, AuthOrchestrationOperateScope);

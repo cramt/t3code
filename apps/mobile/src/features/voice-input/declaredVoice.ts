@@ -2,6 +2,7 @@ import { useAtomValue } from "@effect/atom-react";
 import {
   declaredGrantId,
   declaredTranscription,
+  replyEnvironment,
   shouldAdoptDeclared,
 } from "@t3tools/client-runtime/voice-defaults";
 import {
@@ -71,14 +72,24 @@ export function useAdoptDeclaredVoice() {
 }
 
 /**
- * The voice for replies read through a server: the one it declares, else its own Kokoro when it
- * runs one, else Gemini's default.
+ * Where a thread's replies are read aloud: the server `replyEnvironment` picks, in the voice it
+ * declares, else its own Kokoro when it runs one, else Gemini's default.
  */
-export function useServerReplyVoice(environmentId: EnvironmentId | null) {
+export function useReplyVoice(threadEnvironmentId: EnvironmentId | null) {
   const presentations = useAtomValue(environmentPresentations.presentationsAtom);
-  const serverConfig = environmentId ? presentations.get(environmentId)?.serverConfig : undefined;
-  return (
-    serverConfig?.settings?.voice?.replies ??
-    defaultSpeechSynthesisBackend(spokenReplyProviders(serverConfig?.environment.capabilities))
+  if (!threadEnvironmentId) return null;
+  const environmentId = replyEnvironment(
+    threadEnvironmentId,
+    [...presentations.entries()].map(([id, presentation]) => ({
+      environmentId: id,
+      voice: presentation.serverConfig?.settings?.voice,
+    })),
   );
+  const serverConfig = presentations.get(environmentId)?.serverConfig;
+  return {
+    environmentId,
+    backend:
+      serverConfig?.settings?.voice?.replies ??
+      defaultSpeechSynthesisBackend(spokenReplyProviders(serverConfig?.environment.capabilities)),
+  };
 }

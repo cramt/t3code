@@ -7,7 +7,12 @@ import {
   settledCallRun,
   type CallPhase,
 } from "./callMode.ts";
-import { declaredGrantId, declaredTranscription, shouldAdoptDeclared } from "./voiceDefaults.ts";
+import {
+  declaredGrantId,
+  declaredTranscription,
+  replyEnvironment,
+  shouldAdoptDeclared,
+} from "./voiceDefaults.ts";
 
 const feed = (levels: ReadonlyArray<[level: number, ms: number]>) => {
   const endpointer = createEndpointer();
@@ -127,6 +132,20 @@ describe("declaredTranscription", () => {
         { environmentId: EnvironmentId.make("z"), voice: undefined },
       ]),
     ).toBeNull();
+  });
+
+  it("reads a thread's replies through its own server's voice, else the declaring server's", () => {
+    const hub = EnvironmentId.make("hub");
+    const plain = EnvironmentId.make("plain");
+    const kokoro = { provider: "kokoro", voice: "af_heart" } as const;
+    const envs = [
+      { environmentId: plain, voice: { transcription: null, replies: null } },
+      { environmentId: hub, voice: { transcription: "local", replies: kokoro } },
+    ] as const;
+    expect(replyEnvironment(plain, envs)).toBe(hub);
+    expect(replyEnvironment(hub, envs)).toBe(hub);
+    expect(replyEnvironment(plain, [envs[0]])).toBe(plain);
+    expect(replyEnvironment(plain, [])).toBe(plain);
   });
 
   it("replaces only grants a declaration put there, and only when the declaration changed", () => {
