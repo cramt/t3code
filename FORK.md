@@ -175,7 +175,7 @@ Checks: `vp test run src/fork src/scheduledTasks` in `apps/server`.
 
 Checks: `vp test run src/speech` in `apps/server`, `vp test run src/speech/spokenReplies` in `apps/web`.
 
-**Declared defaults.** A server's settings can declare `voice: { transcription, replies }` (nixconf sets it on luna). A device that has never chosen a dictation destination adopts the declaring server with that provider as a saved choice, so every client dictates the same way without a click; when several servers declare, the lowest environment id wins so all devices agree. On Android, where "This device" and "never chose" are both a null grant, choosing This device leaves a marker file that opts the install out. `replies` is the voice for spoken replies and calls through that server, and it wins over a device's own pick (the web settings show it read-only). `packages/client-runtime/src/voiceDefaults.ts` picks the server; each app's `declaredVoice.ts` adopts it.
+**Declared defaults.** A server's settings can declare `voice: { transcription, replies }` (nixconf sets it on luna). `transcription` is `local` (the server's own speech model) or a cloud provider it forwards to. A device that has never chosen a dictation destination adopts the declaring server as a grant whose id starts with `declared:`, so every client dictates the same way without a click, and a changed declaration replaces only those grants; when several servers declare, the lowest environment id wins so all devices agree. On Android, where "This device" and "never chose" are both a null grant, choosing This device leaves a marker file that opts the install out. `replies` is the voice for spoken replies and calls through that server, and it wins over a device's own pick (the web settings show it read-only). `packages/client-runtime/src/voiceDefaults.ts` picks the server; each app's `declaredVoice.ts` adopts it.
 
 Gemini answers a clip with no speech as "completed" with no `steps`, which reads as an empty transcript (no speech), not an error.
 
@@ -345,11 +345,12 @@ Every path that differs from `upstream/main`, grouped by feature.
 - `packages/client-runtime/src/voiceDefaults.ts`
 - `packages/client-runtime/package.json`: the `./voice-defaults` export
 - `apps/web/src/speech/declaredVoice.ts`
+- `apps/web/src/speech/voiceConsent.ts`: `chooseAudioDestination` takes the grant id, so a declared grant can be marked
 - `apps/web/src/speech/DeclaredVoiceAdopter.tsx`
 - `apps/web/src/components/ChatView.tsx`: `<DeclaredVoiceAdopter />`
 - `apps/web/src/speech/spokenReplies/useSpokenReplyVoice.ts`: the declared voice wins
 - `apps/mobile/src/features/voice-input/declaredVoice.ts`
-- `apps/mobile/src/features/voice-input/voiceDestination.ts`: `voiceGrantReadyAtom`
+- `apps/mobile/src/features/voice-input/voiceDestination.ts`: `voiceGrantReadyAtom`, and `chooseVoiceDestination`'s grant id
 - `apps/mobile/src/features/settings/SettingsVoiceRouteScreen.tsx`: This device opts out of the declared default
 - `apps/mobile/src/features/threads/ThreadComposer.tsx`: `useAdoptDeclaredVoice()`
 

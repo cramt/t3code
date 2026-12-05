@@ -1440,16 +1440,19 @@ export const CloudSpeechCredentials = Schema.Struct({
   gemini: CloudSpeechCredential,
 });
 
-/** Dictation providers a server can declare as its default; OpenRouter also needs a model. */
-const DeclaredTranscriptionProvider = Schema.Literals(["openai", "xai", "gemini"]);
+/**
+ * Where a server declares devices dictate: `local` is its own speech model; the rest are cloud
+ * providers it forwards to (OpenRouter isn't one, since it also needs a model).
+ */
+const DeclaredTranscription = Schema.Literals(["local", "openai", "xai", "gemini"]);
 
 /**
  * Voice this server's owner declares for every device: a device that has made no choice of its
- * own dictates through this server with `transcription`, and spoken replies and calls through
- * this server use the `replies` voice.
+ * own dictates with `transcription` on this server, and spoken replies and calls through this
+ * server use the `replies` voice.
  */
 export const ServerVoiceDefaults = Schema.Struct({
-  transcription: Schema.NullOr(DeclaredTranscriptionProvider).pipe(
+  transcription: Schema.NullOr(DeclaredTranscription).pipe(
     Schema.withDecodingDefaultKey(Effect.succeed(null)),
   ),
   replies: Schema.NullOr(SpeechSynthesisBackend).pipe(
@@ -1990,7 +1993,7 @@ export const ServerSettingsPatch = Schema.Struct({
   ),
   voice: Schema.optionalKey(
     Schema.Struct({
-      transcription: Schema.optionalKey(Schema.NullOr(DeclaredTranscriptionProvider)),
+      transcription: Schema.optionalKey(Schema.NullOr(DeclaredTranscription)),
       replies: Schema.optionalKey(Schema.NullOr(SpeechSynthesisBackend)),
     }),
   ),

@@ -68,8 +68,8 @@ function replaceChoice(choice: AudioChoice, previous = readChoice()) {
     window.localStorage.removeItem(savedKey(old.id));
 }
 
-export function chooseAudioDestination(destination: AudioDestination | null) {
-  replaceChoice(destination ? { id: randomUUID(), destination } : "off");
+export function chooseAudioDestination(destination: AudioDestination | null, id = randomUUID()) {
+  replaceChoice(destination ? { id, destination } : "off");
 }
 
 export function pendingCloudAudioChoice(

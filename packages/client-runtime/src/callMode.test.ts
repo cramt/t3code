@@ -7,7 +7,7 @@ import {
   settledCallRun,
   type CallPhase,
 } from "./callMode.ts";
-import { declaredTranscription } from "./voiceDefaults.ts";
+import { declaredGrantId, declaredTranscription, shouldAdoptDeclared } from "./voiceDefaults.ts";
 
 const feed = (levels: ReadonlyArray<[level: number, ms: number]>) => {
   const endpointer = createEndpointer();
@@ -106,22 +106,42 @@ describe("settledCallRun", () => {
 });
 
 describe("declaredTranscription", () => {
+  const env = (id: string, transcription: "local" | "gemini" | null) => ({
+    environmentId: EnvironmentId.make(id),
+    voice: { transcription, replies: null },
+  });
+
   it("picks the same declaring server on every device, and none when no server declares", () => {
-    const env = (id: string, transcription: "gemini" | null) => ({
-      environmentId: EnvironmentId.make(id),
-      voice: { transcription, replies: null },
+    expect(declaredTranscription([env("b", "gemini"), env("a", "local"), env("c", null)])).toEqual({
+      kind: "environment",
+      environmentId: "a",
     });
-    expect(declaredTranscription([env("b", "gemini"), env("a", "gemini"), env("c", null)])).toEqual(
-      {
-        environmentId: "a",
-        provider: "gemini",
-      },
-    );
+    expect(declaredTranscription([env("b", "gemini")])).toEqual({
+      kind: "cloud",
+      environmentId: "b",
+      provider: "gemini",
+    });
     expect(
       declaredTranscription([
         env("a", null),
         { environmentId: EnvironmentId.make("z"), voice: undefined },
       ]),
     ).toBeNull();
+  });
+
+  it("replaces only grants a declaration put there, and only when the declaration changed", () => {
+    const local = { kind: "environment", environmentId: EnvironmentId.make("a") } as const;
+    const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+    expect(shouldAdoptDeclared(null, local, same)).toBe(true);
+    const cloud = { kind: "cloud", environmentId: "a", provider: "gemini" };
+    expect(shouldAdoptDeclared({ id: declaredGrantId("x"), destination: cloud }, local, same)).toBe(
+      true,
+    );
+    expect(shouldAdoptDeclared({ id: declaredGrantId("x"), destination: local }, local, same)).toBe(
+      false,
+    );
+    expect(shouldAdoptDeclared({ id: "picked-by-hand", destination: cloud }, local, same)).toBe(
+      false,
+    );
   });
 });

@@ -1,11 +1,17 @@
 import { useAtomValue } from "@effect/atom-react";
-import { declaredTranscription } from "@t3tools/client-runtime/voice-defaults";
-import type { EnvironmentId } from "@t3tools/contracts";
+import {
+  declaredGrantId,
+  declaredTranscription,
+  shouldAdoptDeclared,
+} from "@t3tools/client-runtime/voice-defaults";
+import type { EnvironmentId, VoiceTranscriptionDestination } from "@t3tools/contracts";
 import { File, Paths } from "expo-file-system";
 import { useEffect } from "react";
 
+import { uuidv4 } from "../../lib/uuid";
 import { environmentPresentations } from "../../state/presentation";
 import { chooseVoiceDestination, voiceGrantAtom, voiceGrantReadyAtom } from "./voiceDestination";
+import type { VoiceGrant } from "./voiceGrantStorage";
 
 // Choosing "This device" saves no grant, the same as never choosing; this marks the difference.
 const declinedMarker = () => new File(Paths.document, "voice-declared-default-declined");
@@ -25,9 +31,12 @@ function declinedDeclaredVoice() {
   }
 }
 
+const sameDestination = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+
 /**
- * A device that has never chosen where dictation goes takes the one a server's owner declared
- * (`voice.transcription` in its settings). Choosing "This device" opts out on this install.
+ * Dictation follows the destination a server's owner declared (`voice.transcription`) on a device
+ * that hasn't chosen its own: the adopted grant is marked as declared, so a changed declaration
+ * replaces it. Choosing "This device" opts this install out; any other choice made here stays.
  */
 export function useAdoptDeclaredVoice() {
   const ready = useAtomValue(voiceGrantReadyAtom);
@@ -39,16 +48,21 @@ export function useAdoptDeclaredVoice() {
       voice: presentation.serverConfig?.settings?.voice,
     })),
   );
-  const environmentId = declared?.environmentId ?? null;
-  const provider = declared?.provider ?? null;
+  const grantKey = JSON.stringify(grant);
+  const declaredKey = declared ? JSON.stringify(declared) : null;
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- a server's declared default arrives with its config, after this device's saved choice has loaded
   useEffect(() => {
-    if (!ready || grant !== null || environmentId === null || provider === null) return;
-    if (declinedDeclaredVoice()) return;
+    // Keyed by value: both objects are rebuilt on every render.
+    const current = JSON.parse(grantKey) as VoiceGrant | null;
+    const target = declaredKey ? (JSON.parse(declaredKey) as VoiceTranscriptionDestination) : null;
+    if (!ready || !target || !shouldAdoptDeclared(current, target, sameDestination)) return;
+    if (current === null && declinedDeclaredVoice()) return;
+    const provider = target.kind === "cloud" ? target.provider : undefined;
+    const model = target.kind === "cloud" && "model" in target ? target.model : undefined;
     try {
-      chooseVoiceDestination(environmentId, provider);
+      chooseVoiceDestination(target.environmentId, provider, model, declaredGrantId(uuidv4()));
     } catch {}
-  }, [ready, grant, environmentId, provider]);
+  }, [ready, grantKey, declaredKey]);
 }
 
 /** The voice a server declares for replies read through it, or null when it leaves it to devices. */

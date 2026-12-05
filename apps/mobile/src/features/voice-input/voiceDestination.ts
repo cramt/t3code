@@ -66,6 +66,7 @@ export function chooseVoiceDestination(
   environmentId: EnvironmentId | null,
   provider?: CloudSpeechProvider,
   model?: CloudSpeechModelId,
+  grantId: string = uuidv4(),
 ) {
   choiceRevision++;
   // A failed change must not leave the old destination armed in this session.
@@ -76,7 +77,7 @@ export function chooseVoiceDestination(
       : provider
         ? cloudVoiceDestination(environmentId, provider, model)
         : { kind: "environment", environmentId };
-  const grant: VoiceGrant | null = destination && { id: uuidv4(), destination };
+  const grant: VoiceGrant | null = destination && { id: grantId, destination };
   writeVoiceGrant(grant);
   appAtomRegistry.set(choice, grant);
 }

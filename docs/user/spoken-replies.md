@@ -53,4 +53,4 @@ A server's owner can declare voice in its settings, so devices need no setup:
 }
 ```
 
-A device that has never chosen a dictation destination uses that server with Gemini, and replies through that server use the declared voice. Choosing anything else in **Settings → Voice** (including **This device** on mobile) keeps that device's own choice.
+`transcription` is `"local"` (the server's own speech model, see [Voice input](./voice-input.md)) or a cloud provider such as `"gemini"`. A device that has never chosen a dictation destination uses that server that way, and follows the declaration if it changes later. Replies through that server use the declared voice. Choosing anything else in **Settings → Voice** (including **This device** on mobile) keeps that device's own choice.
