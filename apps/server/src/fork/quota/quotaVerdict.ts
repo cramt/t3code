@@ -119,6 +119,20 @@ export function stallReason(createdAtMs: ReadonlyArray<number>, nowMs: number): 
   )} min ago; held 3h from the last start`;
 }
 
+const RESTART_GRACE_MS = 10 * 60_000;
+
+/**
+ * Why a gated task waits out a server restart, or null. A restart interrupts every turn and the
+ * server resumes them a minute or two later; until then a run that is still going reads as an idle
+ * thread, and the hold would start a second run into its checkout (chancellor batch 63, started
+ * 2 minutes after a deploy while batch 61 waited to be resumed, 2026-12-05).
+ */
+export function restartReason(serverStartedAtMs: number, nowMs: number): string | null {
+  const leftMs = serverStartedAtMs + RESTART_GRACE_MS - nowMs;
+  if (leftMs <= 0) return null;
+  return `the server started ${Math.floor((nowMs - serverStartedAtMs) / 60_000)} min ago; interrupted runs get ${RESTART_GRACE_MS / 60_000} min to resume`;
+}
+
 /**
  * Why a quota or upstream task is still cooling down, or null. Counted from the last run's start: the project
  * hold already covers the run itself, so a cooldown shorter than a run adds nothing.

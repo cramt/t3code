@@ -2,7 +2,13 @@ import type { ServerProviderUsageWindow } from "@t3tools/contracts";
 import { describe, expect, it } from "@effect/vitest";
 import * as DateTime from "effect/DateTime";
 
-import { cooldownReason, type QuotaAccount, quotaVerdict, stallReason } from "./quotaVerdict.ts";
+import {
+  cooldownReason,
+  type QuotaAccount,
+  quotaVerdict,
+  restartReason,
+  stallReason,
+} from "./quotaVerdict.ts";
 
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
@@ -151,5 +157,12 @@ describe("cooldownReason", () => {
   it("doesn't hold a task that never ran or has no cooldown", () => {
     expect(cooldownReason(null, 6 * HOUR, NOW)).toBeNull();
     expect(cooldownReason(NOW - 60_000, undefined, NOW)).toBeNull();
+  });
+});
+
+describe("restartReason", () => {
+  it("holds for 10 minutes after the server starts, so interrupted runs can resume", () => {
+    expect(restartReason(NOW - 2 * 60_000, NOW)).toMatch(/started 2 min ago/);
+    expect(restartReason(NOW - 10 * 60_000, NOW)).toBeNull();
   });
 });
