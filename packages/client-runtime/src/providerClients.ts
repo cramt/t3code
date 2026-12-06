@@ -26,7 +26,14 @@ export const openRouterIcon: ProviderIcon = {
   ],
 };
 
-// xAI's mark, used by Grok Voice Transcribe.
+// ElevenLabs' two-bar mark from https://elevenlabs.io/brand.
+export const elevenLabsIcon: ProviderIcon = {
+  viewBox: "0 0 24 24",
+  fill: { light: "#000000", dark: "#FFFFFF" },
+  paths: [{ d: "M7 3h3.5v18H7zM13.5 3H17v18h-3.5z" }],
+};
+
+// xAI's mark, used by its speech APIs.
 export const xaiIcon: ProviderIcon = {
   viewBox: "0 0 24 24",
   fill: { light: "#0F0F0F", dark: "#F5F5F5" },
@@ -36,17 +43,6 @@ export const xaiIcon: ProviderIcon = {
     },
     {
       d: "M7.62249 16.7237C4.83113 14.0422 5.3124 9.89222 7.69417 7.49905C9.45541 5.72786 12.341 5.00497 14.86 6.06768L17.5653 4.81138C17.0779 4.45714 16.4533 4.07613 15.7365 3.80839C12.4966 2.46764 8.6178 3.13492 5.98413 5.78141C3.45081 8.32904 2.65415 12.2463 4.02219 15.5889C5.04412 18.0871 3.36889 19.8541 1.68137 21.6377C1.08337 22.2699 0.483318 22.9022 0 23.5716L7.62045 16.7257",
-    },
-  ],
-};
-
-// Gemini's four-point spark, used by Gemini voice.
-export const geminiIcon: ProviderIcon = {
-  viewBox: "0 0 24 24",
-  fill: { light: "#3186FF", dark: "#6EA8FF" },
-  paths: [
-    {
-      d: "M12 0C12 6.627 17.373 12 24 12C17.373 12 12 17.373 12 24C12 17.373 6.627 12 0 12C6.627 12 12 6.627 12 0Z",
     },
   ],
 };

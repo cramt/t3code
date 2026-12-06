@@ -1,4 +1,4 @@
-import { AuthOrchestrationOperateScope } from "@t3tools/contracts";
+import { AuthOrchestrationOperateScope, spokenReplyProviders } from "@t3tools/contracts";
 import * as Option from "effect/Option";
 
 import { useClientSettings } from "../../hooks/useSettings";
@@ -14,8 +14,8 @@ export function useSpokenReplyVoice() {
   const prepared = Option.getOrNull(usePreparedConnection(environmentId));
   const canOperate = useEnvironmentScope(environmentId, AuthOrchestrationOperateScope);
   const declared = useDeclaredReplyVoice(environmentId);
-  const supported = environment?.serverConfig?.environment.capabilities.spokenReplies === true;
-  if (!spoken || !supported || !canOperate || !prepared) return null;
+  const providers = spokenReplyProviders(environment?.serverConfig?.environment.capabilities);
+  if (!spoken || providers.length === 0 || !canOperate || !prepared) return null;
   // The server's declared voice wins: it's how one config reaches every device.
   return { prepared, backend: declared ?? spoken.backend, autoSpeak: spoken.autoSpeak };
 }

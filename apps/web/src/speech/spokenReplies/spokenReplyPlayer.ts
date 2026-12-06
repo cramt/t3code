@@ -1,4 +1,4 @@
-import { synthesizeEnvironmentSpeech } from "@t3tools/client-runtime/voice-input";
+import { startSpokenReply } from "@t3tools/client-runtime/spoken-reply";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import type { PreparedConnection } from "@t3tools/client-runtime/connection";
 import type { SpeechSynthesisBackend } from "@t3tools/contracts";
@@ -25,7 +25,6 @@ let current: {
   readonly abort: AbortController;
   readonly settle: (outcome: SpokenReplyOutcome) => void;
   audio: HTMLAudioElement | null;
-  url: string | null;
 } | null = null;
 
 export function stopSpokenReply(key?: string, outcome: SpokenReplyOutcome = "stopped") {
@@ -34,8 +33,12 @@ export function stopSpokenReply(key?: string, outcome: SpokenReplyOutcome = "sto
   current = null;
   playback.settle(outcome);
   playback.abort.abort();
-  playback.audio?.pause();
-  if (playback.url) URL.revokeObjectURL(playback.url);
+  if (playback.audio) {
+    playback.audio.pause();
+    // Drops the stream's connection, so the environment stops making speech nobody hears.
+    playback.audio.removeAttribute("src");
+    playback.audio.load();
+  }
   appAtomRegistry.set(spokenReplyAtom, null);
 }
 
@@ -54,19 +57,17 @@ export async function speakReply(input: {
     abort: new AbortController(),
     settle,
     audio: null,
-    url: null,
   };
   current = playback;
   const live = () => current === playback;
   appAtomRegistry.set(spokenReplyAtom, { key: input.key, phase: "loading" });
   try {
-    const wav = await runEnvironmentSpeech(
-      synthesizeEnvironmentSpeech(input.prepared, { backend: input.backend, text: input.text }),
+    const url = await runEnvironmentSpeech(
+      startSpokenReply(input.prepared, input.backend, input.text),
       { signal: playback.abort.signal },
     );
     if (!live()) return outcome;
-    playback.url = URL.createObjectURL(new Blob([new Uint8Array(wav)], { type: "audio/wav" }));
-    playback.audio = new Audio(playback.url);
+    playback.audio = new Audio(url);
     playback.audio.addEventListener("ended", () => stopSpokenReply(input.key, "ended"));
     await playback.audio.play();
     if (live()) appAtomRegistry.set(spokenReplyAtom, { key: input.key, phase: "playing" });

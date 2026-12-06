@@ -111,20 +111,20 @@ describe("settledCallRun", () => {
 });
 
 describe("declaredTranscription", () => {
-  const env = (id: string, transcription: "local" | "gemini" | null) => ({
+  const env = (id: string, transcription: "local" | "openai" | null) => ({
     environmentId: EnvironmentId.make(id),
     voice: { transcription, replies: null },
   });
 
   it("picks the same declaring server on every device, and none when no server declares", () => {
-    expect(declaredTranscription([env("b", "gemini"), env("a", "local"), env("c", null)])).toEqual({
+    expect(declaredTranscription([env("b", "openai"), env("a", "local"), env("c", null)])).toEqual({
       kind: "environment",
       environmentId: "a",
     });
-    expect(declaredTranscription([env("b", "gemini")])).toEqual({
+    expect(declaredTranscription([env("b", "openai")])).toEqual({
       kind: "cloud",
       environmentId: "b",
-      provider: "gemini",
+      provider: "openai",
     });
     expect(
       declaredTranscription([

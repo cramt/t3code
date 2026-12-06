@@ -163,24 +163,20 @@ A failed fetch or a missing ref holds the check with its reason logged ("Upstrea
 
 Checks: `vp test run src/fork src/scheduledTasks` in `apps/server`.
 
-### Gemini voice: dictation and spoken replies
+### Spoken replies (Kokoro)
 
-**Intent.** Use one free Google AI Studio key for both directions of voice. Gemini (`gemini-3.5-transcribe`) is a fourth cloud dictation provider next to OpenAI, Grok and OpenRouter. Spoken replies read the agent's final reply of a turn aloud with Gemini TTS (`gemini-3.8-flash-tts` or `gemini-3.8-flash-lite-tts`, any prebuilt voice), automatically as a turn finishes in the open thread or from a speaker button on any reply. Web and desktop only; mobile has car mode for hearing replies.
+**Intent.** Hear the agent's final reply of a turn read aloud by a Kokoro-82M server the owner runs next to T3 (luna's GPU): automatically as a turn finishes in the open thread, or from a speaker button on any reply. No key, no quota, nothing sent to a cloud. Web and desktop; mobile hears replies through car mode and calls. It was Gemini TTS (plus Gemini dictation) until 2026-12-06, when upstream shipped read aloud and the fork moved onto it; nobody used Gemini, so it went.
 
 **How it works, so it can be rebuilt.**
 
-- Both models live on Gemini's Interactions API (`POST /v1beta/interactions`, key in `x-goog-api-key`). Dictation sends the 16 kHz WAV inline (`{type: "audio", data, mime_type}`) with `transcription_config.language_codes` and `custom_vocabulary`; text comes back in `steps[].content[]` of type `text`. TTS sends `response_format: {type: "audio"}` and `speech_config: [{voice}]` and gets a base64 WAV back the same way. Google answers a bad key with 400 `API_KEY_INVALID`, not 401; `apps/server/src/speech/gemini.ts` maps that, and 429 becomes a quota error the client shows as a toast.
-- Dictation is upstream's cloud provider pattern with one more member: `gemini` in `CloudSpeechProvider`, the credential struct, the settings patch, the cloud destination, and `CloudSpeech`'s request branch. The key is upstream's per-environment `cloudSpeechCredentials.gemini`, so secret references work as for the others.
-- Spoken replies reuse that key. The server route `POST /api/voice/speak` (operate scope) takes `{backend, text}`, strips the Markdown to prose and caps it at 1,500 characters (`speakableText.ts`), and returns the WAV, so one reply is one request against a free tier of roughly 100 a day. The client setting `spokenReplies` is `null` (off) or `{environmentId, backend, autoSpeak}`, where `backend` is the `SpeechSynthesisBackend` union (one Gemini member today; a new backend is a new member). Servers advertise the route with the `spokenReplies` capability.
+- Upstream's read aloud owns the transport: `POST /api/voice/synthesis/:provider/stream` starts speech and hands back a token, and `SPEECH_SYNTHESIS_AUDIO_PATH?token=` streams MP3 as it is made (`SpeechSynthesisStreams`). The fork adds one provider, `kokoro`, to `SpeechSynthesisProvider`. `apps/server/src/speech/kokoro.ts` (`KokoroSpeech`) POSTs `{input, voice, speed}` to `<speechSynthesisEndpoints.kokoro>/v1/audio/speech` per sentence-split piece (`splitReadAloudSpans`, 1,000 characters), reads the whole 16-bit WAV, and yields upstream's `SpeechSynthesisPart`s: MP3 and the PCM the word aligner times. `synthesisStreams.ts` and the `synthesisModels` handler branch to it like they do to `local`, through `KokoroSpeech.optional` so upstream's tests need no Kokoro mock. An empty endpoint gives an empty catalog with an error and fails speech as `unavailable`.
+- The server setting `speechSynthesisEndpoints.kokoro` is written only by the owner's settings file and blanked in what clients get. The `spokenReplyProviders` capability lists `kokoro` only while it is set (read per descriptor).
+- Clients keep the fork's own UX rather than upstream's read-aloud bar. The client setting `spokenReplies` is `null` (off) or `{environmentId, backend, autoSpeak}`, where `backend` is the `SpeechSynthesisBackend` union (one Kokoro member; a saved Gemini voice decodes to Kokoro's default). `startSpokenReply` (client-runtime `./spoken-reply`) turns the reply's Markdown into prose with upstream's `readAloudText` and starts synthesis, resolving with the stream URL; web plays it in an `Audio` element and mobile in expo-audio.
 - Web: `SpokenRepliesAutoPlayer` (mounted in `ChatView`) watches the open thread's latest run and speaks the run's last assistant message once when it completes, never a reply that was already there when the thread opened. `SpeakReplyButton` sits in the assistant meta row. One module-level player (`spokenReplyPlayer.ts`) plays one reply at a time.
 
-**Local spoken replies (Kokoro).** Gemini's free tier allows about 10 replies a day, so a server can also read replies with Kokoro-82M running next to it, a second `SpeechSynthesisBackend` member (`{provider: "kokoro", voice}`, 28 English voices). The server setting `speechSynthesisEndpoints.kokoro` is its base URL (written only by the owner's settings file, blanked in what clients get); `apps/server/src/speech/kokoro.ts` POSTs `{input, voice}` to `<base>/v1/audio/speech` and gets the WAV back, with no key. An empty endpoint fails as `not-configured`, an unreachable or failing one as `unavailable`. The `spokenReplyProviders` capability lists `kokoro` only while the endpoint is set (read per request); `spokenReplyProviders()` in contracts reads it with the old `spokenReplies` boolean as a Gemini-only fallback. The web picker offers each backend per environment, and where nobody chose a voice, calls use the server's Kokoro before Gemini.
-
-Checks: `vp test run src/speech` in `apps/server`, `vp test run src/speech/spokenReplies` in `apps/web`.
+Checks: `vp test run src/speech/kokoro.test.ts src/environment/ServerEnvironment.test.ts` in `apps/server`, `vp test run src/speech/spokenReplies` in `apps/web`.
 
 **Declared defaults.** A server's settings can declare `voice: { transcription, replies }` (nixconf sets it on luna). `transcription` is `local` (the server's own speech model) or a cloud provider it forwards to. A device that has never chosen a dictation destination adopts the declaring server as a grant whose id starts with `declared:`, so every client dictates the same way without a click, and a changed declaration replaces only those grants; when several servers declare, the lowest environment id wins so all devices agree. On Android, where "This device" and "never chose" are both a null grant, choosing This device leaves a marker file that opts the install out. `replies` is the voice for spoken replies and calls through that server, and it wins over a device's own pick (the web settings show it read-only). `packages/client-runtime/src/voiceDefaults.ts` picks the server; each app's `declaredVoice.ts` adopts it.
-
-Gemini answers a clip with no speech as "completed" with no `steps`, which reads as an empty transcript (no speech), not an error.
 
 ### Call mode
 
@@ -190,7 +186,7 @@ Gemini answers a clip with no speech as "completed" with no `steps`, which reads
 
 - `packages/client-runtime/src/callMode.ts` owns the timing shared by both apps: the end-of-speech detector over meter levels (threshold rides a running noise floor), the call state machine (`listening → sending → thinking → speaking → listening`, stale events ignored), which run a send started (the first to settle that isn't the run latest at send time), and a registry-agnostic store keyed by thread. The store outlives the composer because a draft's first send swaps in the new thread's composer under the same thread id.
 - Each platform drives it from its composer with its own dictation as the ear and its own send as the mouth, so nothing about drafts, attachments or queued follow-ups is duplicated. Web submits while transcribing (upstream's finish-then-send); Android awaits dictation's `stop()` and sends on the next render, because its send reads the draft from that render.
-- Replies are spoken through `/api/voice/speak` with the spoken-replies voice when a device set one up. Otherwise a call speaks through the thread's environment if it declares a reply voice, else through the one that declares for every device (`replyEnvironment`, lowest id like dictation), else the thread's own with its Kokoro or Gemini Kore. A call suppresses spoken replies' auto-player on its thread so nothing speaks twice.
+- Replies are spoken through `startSpokenReply` with the spoken-replies voice when a device set one up. Otherwise a call speaks through the thread's environment if it declares a reply voice, else through the one that declares for every device (`replyEnvironment`, lowest id like dictation), else the thread's own Kokoro in its default voice. A call suppresses spoken replies' auto-player on its thread so nothing speaks twice.
 - Android keeps the screen on during a call and plays through `audioSession`'s playback ownership. Upstream's expo-audio config has no background recording, so the app must stay in the foreground.
 
 Checks: `vp test run src/callMode.test.ts` in `packages/client-runtime`.
@@ -307,43 +303,31 @@ Every path that differs from `upstream/main`, grouped by feature.
 - `apps/web/src/i18n/translations/`, `apps/mobile/src/i18n/translations/`: its strings
 - `apps/server/src/provider/agentContextBudget.json`: the larger MCP tool list
 
-### Gemini voice: dictation and spoken replies
+### Spoken replies (Kokoro)
 
-- `packages/contracts/src/speech.ts`: `gemini` in `CloudSpeechProvider`, its labels and `CloudSpeechKeys`
 - `packages/contracts/src/speechSynthesis.ts`
 - `packages/contracts/src/index.ts`: the `speechSynthesis.ts` export
-- `packages/contracts/src/settings.ts`: `gemini` in the cloud destination, `CloudSpeechCredentials` and its patch; client setting `spokenReplies`
-- `packages/contracts/src/environment.ts`: the `spokenReplies` and `spokenReplyProviders` capabilities
-- `packages/contracts/src/environmentHttp.ts`: the `speak` endpoint
-- `packages/client-runtime/src/providerClients.ts`: `geminiIcon`
-- `packages/client-runtime/src/voice-input/environment.ts`: `synthesizeEnvironmentSpeech`
-- `packages/client-runtime/src/voice-input/index.ts`: its export
-- `apps/server/src/speech/gemini.ts`
-- `apps/server/src/speech/gemini.test.ts`
+- `packages/contracts/src/readAloud.ts`: `kokoro` in `SpeechSynthesisProvider` and `READ_ALOUD_LABELS`
+- `packages/contracts/src/settings.ts`: client setting `spokenReplies`
+- `packages/contracts/src/environment.ts`: the `spokenReplyProviders` capability
+- `packages/client-runtime/src/spokenReply.ts`
+- `packages/client-runtime/package.json`: the `./spoken-reply` export
 - `apps/server/src/speech/kokoro.ts`
 - `apps/server/src/speech/kokoro.test.ts`
+- `apps/server/src/speech/synthesisStreams.ts`: the `kokoro` branch
+- `apps/server/src/speech/http.ts`: the `kokoro` catalog branch
 - `apps/server/src/serverSettings.ts`: `speechSynthesisEndpoints` blanked for clients
-- `apps/server/src/speech/speakableText.ts`
-- `apps/server/src/speech/speakableText.test.ts`
-- `apps/server/src/speech/SpeechSynthesis.ts`
-- `apps/server/src/speech/CloudSpeech.ts`: the Gemini request branch
-- `apps/server/src/speech/CloudSpeech.test.ts`: `gemini` in the configured keys
-- `apps/server/src/speech/http.ts`: the `speak` handler
-- `apps/server/src/speech/http.test.ts`: the `SpeechSynthesis` mock
-- `apps/server/src/serverSettings.test.ts`: `gemini` in the credential fixtures
-- `apps/server/src/sourceControl/sourceControlHostSecrets.test.ts`: `gemini` in the credential fixture
-- `apps/server/src/server.ts`: `SpeechSynthesis.layer` merged with `CloudSpeech.layer`, and server settings for the environment's capabilities (`McpSessionRegistry` gets the same `layerServerEnvironment`: layers memoize by identity, so a bare `ServerEnvironment.layer` built first left the routes' instance without settings and Kokoro never showed up)
-- `apps/server/src/environment/ServerEnvironment.ts`: the `spokenReplies` and `spokenReplyProviders` capabilities
+- `apps/server/src/server.ts`: `KokoroSpeech.layer` merged with `CloudSpeech.layer`
+- `apps/server/src/environment/ServerEnvironment.ts`: the `spokenReplyProviders` capability
+- `apps/server/src/environment/ServerEnvironment.test.ts`: its test
 - `apps/web/src/speech/spokenReplies/`
 - `apps/web/src/components/settings/SpokenRepliesSettings.tsx`
-- `apps/web/src/components/settings/VoiceSettingsPanel.tsx`: the Gemini logo and `<SpokenRepliesSettings />`
-- `apps/web/src/components/settings/CloudVoiceConfiguration.tsx`: the fixed-provider destination type
-- `apps/web/src/components/settings/settingsSearch.ts`: Gemini search terms and the spoken-reply entries
+- `apps/web/src/components/settings/VoiceSettingsPanel.tsx`: `<SpokenRepliesSettings />`
+- `apps/web/src/components/settings/settingsSearch.ts`: the spoken-reply entries
 - `apps/web/src/components/ChatView.tsx`: `<SpokenRepliesAutoPlayer />`
 - `apps/web/src/components/chat/TimelineAssistantRows.tsx`: `<SpeakReplyButton />` in the assistant meta row
 - `apps/web/src/i18n/translations/`: its strings
-- `apps/mobile/src/components/ProviderIcon.tsx`: the Gemini icon
-- `docs/user/voice-input.md`: Gemini as a cloud provider
+- `docs/user/voice-input.md`: the pointer to declared defaults
 - `docs/user/spoken-replies.md`
 - `docs/user/README.md`: the Spoken replies entry
 - `docs/README.md`: the Spoken replies link

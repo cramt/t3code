@@ -1,8 +1,7 @@
 import type { PreparedConnection } from "@t3tools/client-runtime/connection";
-import { synthesizeEnvironmentSpeech } from "@t3tools/client-runtime/voice-input";
+import { startSpokenReply } from "@t3tools/client-runtime/spoken-reply";
 import type { SpeechSynthesisBackend } from "@t3tools/contracts";
 import { createAudioPlayer, type AudioPlayer } from "expo-audio";
-import { File, Paths } from "expo-file-system";
 
 import {
   acquireAudioSession,
@@ -19,7 +18,6 @@ let current: {
   readonly settle: (outcome: CallReplyOutcome) => void;
   session: ReturnType<typeof acquireAudioSession> | null;
   player: AudioPlayer | null;
-  file: File | null;
 } | null = null;
 
 export function stopCallReply(outcome: CallReplyOutcome = "stopped") {
@@ -29,9 +27,6 @@ export function stopCallReply(outcome: CallReplyOutcome = "stopped") {
   playback.abort.abort();
   if (playback.player) disposeAudioPlayer(playback.player);
   if (playback.session) void releaseAudioSession(playback.session).catch(() => {});
-  try {
-    playback.file?.delete();
-  } catch {}
   playback.settle(outcome);
 }
 
@@ -49,23 +44,19 @@ export async function speakCallReply(input: {
     settle,
     session: null,
     player: null,
-    file: null,
   };
   current = playback;
   const live = () => current === playback;
   try {
-    const wav = await runSpeech(
-      synthesizeEnvironmentSpeech(input.prepared, { backend: input.backend, text: input.text }),
+    const url = await runSpeech(
+      startSpokenReply(input.prepared, input.backend, input.text),
       playback.abort.signal,
     );
-    if (!live()) return { outcome: await done };
-    playback.file = new File(Paths.cache, `call-reply-${Date.now()}.wav`);
-    await playback.file.write(new Uint8Array(wav));
     if (!live()) return { outcome: await done };
     playback.session = acquireAudioSession("playback", () => stopCallReply());
     if (!(await activateAudioSession(playback.session)) || !live())
       return { outcome: live() ? (stopCallReply("failed"), await done) : await done };
-    const player = createAudioPlayer(playback.file.uri, { updateInterval: 250 });
+    const player = createAudioPlayer(url, { updateInterval: 250 });
     playback.player = player;
     player.addListener("playbackStatusUpdate", (status) => {
       if (status.didJustFinish && current === playback) stopCallReply("ended");

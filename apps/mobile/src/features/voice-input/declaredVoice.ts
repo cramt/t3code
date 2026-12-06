@@ -6,8 +6,7 @@ import {
   shouldAdoptDeclared,
 } from "@t3tools/client-runtime/voice-defaults";
 import {
-  defaultSpeechSynthesisBackend,
-  spokenReplyProviders,
+  DEFAULT_SPEECH_SYNTHESIS_BACKEND,
   type EnvironmentId,
   type VoiceTranscriptionDestination,
 } from "@t3tools/contracts";
@@ -73,7 +72,7 @@ export function useAdoptDeclaredVoice() {
 
 /**
  * Where a thread's replies are read aloud: the server `replyEnvironment` picks, in the voice it
- * declares, else its own Kokoro when it runs one, else Gemini's default.
+ * declares, else Kokoro's default voice.
  */
 export function useReplyVoice(threadEnvironmentId: EnvironmentId | null) {
   const presentations = useAtomValue(environmentPresentations.presentationsAtom);
@@ -88,8 +87,6 @@ export function useReplyVoice(threadEnvironmentId: EnvironmentId | null) {
   const serverConfig = presentations.get(environmentId)?.serverConfig;
   return {
     environmentId,
-    backend:
-      serverConfig?.settings?.voice?.replies ??
-      defaultSpeechSynthesisBackend(spokenReplyProviders(serverConfig?.environment.capabilities)),
+    backend: serverConfig?.settings?.voice?.replies ?? DEFAULT_SPEECH_SYNTHESIS_BACKEND,
   };
 }
