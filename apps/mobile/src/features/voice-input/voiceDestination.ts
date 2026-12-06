@@ -7,6 +7,8 @@ import {
   type CloudSpeechProvider,
   type EnvironmentId,
   DEFAULT_SPEECH_TRANSCRIPTION_OPTIONS,
+  spokenReplyProviders,
+  type ExecutionEnvironmentCapabilities,
   type VoiceTranscriptionDestination,
 } from "@t3tools/contracts";
 import {
@@ -98,16 +100,15 @@ const native = requireOptionalNativeModule<{
 }>("T3VoiceTranscription");
 export const hasEnvironmentVoiceCapture = typeof native?.decodeRecording === "function";
 
-const voiceConnections = (
-  capability: "voiceTranscription" | "cloudVoiceTranscription" | "spokenReplies",
-) =>
+const voiceConnections = (capable: (capabilities: ExecutionEnvironmentCapabilities) => boolean) =>
   Atom.family((id: EnvironmentId) =>
     Atom.make((get) => {
       const environment = get(environmentPresentations.presentationAtom(id));
       if (
         !hasEnvironmentVoiceCapture ||
         environment?.connection.phase !== "connected" ||
-        !environment.serverConfig?.environment.capabilities[capability] ||
+        !environment.serverConfig ||
+        !capable(environment.serverConfig.environment.capabilities) ||
         !sessionHasScope(
           get(environmentSession.sessionStateAtom(id)),
           AuthOrchestrationOperateScope,
@@ -117,10 +118,16 @@ const voiceConnections = (
       return Option.getOrNull(get(environmentSession.preparedConnectionValueAtom(id)));
     }),
   );
-export const voiceConnectionAtom = voiceConnections("voiceTranscription");
-export const cloudVoiceConnectionAtom = voiceConnections("cloudVoiceTranscription");
+export const voiceConnectionAtom = voiceConnections(
+  (capabilities) => capabilities.voiceTranscription === true,
+);
+export const cloudVoiceConnectionAtom = voiceConnections(
+  (capabilities) => capabilities.cloudVoiceTranscription === true,
+);
 /** Environments that can read replies aloud (call mode), as their prepared connection. */
-export const spokenReplyConnectionAtom = voiceConnections("spokenReplies");
+export const spokenReplyConnectionAtom = voiceConnections(
+  (capabilities) => spokenReplyProviders(capabilities).length > 0,
+);
 
 // React Native's XMLHttpRequest fetch follows redirects. Expo's native transport honors redirect: "error".
 export function runSpeech<A, E>(
