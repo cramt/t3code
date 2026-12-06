@@ -18,7 +18,12 @@ import type { MessageResolver } from "../../i18n/messages.ts";
 
 /** apps/mobile's scheduledTaskDraft ScheduleDraft: every mode's fields, so switching modes keeps them. */
 export type ScheduleDraft = {
-  readonly mode: "fixed_time" | "once" | "interval" | "webhook";
+  readonly mode: "fixed_time" | "once" | "interval" | "webhook" | "quota" | "upstream";
+  /** Fork (FORK.md, "Quota-gated tasks", "Upstream-triggered tasks"): declared, kept as it was. */
+  readonly declared: Extract<
+    ScheduledTaskUpsertSchedule,
+    { readonly type: "quota" } | { readonly type: "upstream" }
+  > | null;
   readonly timeOfDay: string;
   /** ISO time for a one-time run. Empty until the user picks the "Once" mode. */
   readonly runAt: string;
@@ -47,10 +52,14 @@ export const DEFAULT_SCHEDULE: ScheduleDraft = {
   coalesceWindowSeconds: "",
   filters: [],
   savedFilters: [],
+  declared: null,
 };
 
 export function scheduleDraftForTask(task: Pick<ScheduledTask, "schedule">): ScheduleDraft {
   switch (task.schedule.type) {
+    case "quota":
+    case "upstream":
+      return { ...DEFAULT_SCHEDULE, mode: task.schedule.type, declared: task.schedule };
     case "fixed_time":
       return {
         ...DEFAULT_SCHEDULE,
@@ -94,6 +103,7 @@ export function parseIntervalMinutes(value: string): number {
 
 /** The schedule to save, or null when the draft is not a valid schedule. */
 export function scheduleFromDraft(draft: ScheduleDraft): ScheduledTaskUpsertSchedule | null {
+  if (draft.mode === "quota" || draft.mode === "upstream") return draft.declared;
   if (draft.mode === "webhook") {
     const maxDeliveryAgeMinutes = parseMaxDeliveryAge(draft.maxDeliveryAgeMinutes);
     if (maxDeliveryAgeMinutes === undefined) return null;
@@ -230,6 +240,10 @@ export function describeSchedule(
   locale: string,
 ): string {
   if (task.schedule.type === "webhook") return resolve(msg("On webhook"));
+  if (task.schedule.type === "quota") return resolve(msg("When quota allows"));
+  if (task.schedule.type === "upstream") {
+    return resolve(msg`On new commits in ${{ ref: task.schedule.upstream }}`);
+  }
   if (task.schedule.type === "once") {
     const runAt = new Date(task.schedule.runAt);
     return resolve(

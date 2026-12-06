@@ -29,7 +29,7 @@ const KOKORO_TEXT_LIMIT = 1000;
 const KOKORO_MODEL = "kokoro";
 
 /** The OpenAI-shaped speech route of the owner's Kokoro server; it answers with a 24 kHz mono WAV. */
-export const kokoroSpeechRequest = (
+const kokoroSpeechRequest = (
   endpoint: string,
   input: Pick<SpeechSynthesisRequest, "text" | "voice" | "speed">,
 ) =>

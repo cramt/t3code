@@ -142,7 +142,7 @@ Checks: `vp test run src/features/managed-servers` in `apps/mobile`.
 
 The accounts are a usage hub's (`UsageLimitSources`, such as a CLIProxyAPI pool) for the task's provider driver, else the provider instance's own login. Both are refreshed before each decision, because background polling only runs while a client is connected, and an unattended server would otherwise judge stale readings. A held check moves `nextRunAt` on without touching the run status; the reason is logged ("Quota gate"). Run now ignores the gate.
 
-**How it is wired, so it can be rebuilt.** The pure decision is `apps/server/src/fork/quota/quotaVerdict.ts`; `QuotaGate.ts` gathers its inputs. `ScheduledTaskService.runDueTasks` asks the gate before a scheduled fire of a quota task, through `Effect.serviceOption`, so a server without the gate holds quota tasks instead of failing. `Schedule.ts` schedules the checks like an interval. The web and mobile editors show a quota task's thresholds read-only and save its schedule unchanged: it's meant to be declared, not edited by hand. No migration: the schedule is JSON in the existing column, and every gate input is either live or derived from threads.
+**How it is wired, so it can be rebuilt.** The pure decision is `apps/server/src/fork/quota/quotaVerdict.ts`; `QuotaGate.ts` gathers its inputs. `ScheduledTaskService.runDueTasks` asks the gate before a scheduled fire of a quota task, through `Effect.serviceOption`, so a server without the gate holds quota tasks instead of failing. `Schedule.ts` schedules the checks like an interval. The web, mobile and mobile-nitro editors show a quota task's thresholds read-only and save its schedule unchanged: it's meant to be declared, not edited by hand. No migration: the schedule is JSON in the existing column, and every gate input is either live or derived from threads.
 
 Checks: `vp test run src/fork/quota src/scheduledTasks` in `apps/server`.
 
@@ -287,6 +287,8 @@ Every path that differs from `upstream/main`, grouped by feature.
 - `apps/web/src/components/settings/ScheduledTasksSettings.tsx`: the empty draft's `declared`, and the read-only thresholds
 - `apps/mobile/src/features/settings/scheduledTaskDraft.ts`: the quota draft mode and pass-through
 - `apps/mobile/src/features/settings/SettingsScheduledTasksRouteScreen.tsx`: the quota label and the read-only thresholds
+- `apps/mobile-nitro/src/features/settings/scheduledTaskForm.ts`: the quota draft mode, pass-through and label
+- `apps/mobile-nitro/src/features/settings/ScheduledTasksScreen.tsx`: the read-only thresholds (`declaredScheduleSummary`)
 
 ### Upstream-triggered tasks
 
@@ -300,6 +302,8 @@ Every path that differs from `upstream/main`, grouped by feature.
 - `apps/web/src/components/settings/ScheduledTasksSettings.tsx`: the read-only upstream description, with its cooldown
 - `apps/mobile/src/features/settings/scheduledTaskDraft.ts`: the upstream draft mode and pass-through
 - `apps/mobile/src/features/settings/SettingsScheduledTasksRouteScreen.tsx`: the upstream label and the read-only description
+- `apps/mobile-nitro/src/features/settings/scheduledTaskForm.ts`: the upstream draft mode, pass-through and label
+- `apps/mobile-nitro/src/features/settings/ScheduledTasksScreen.tsx`: the read-only description
 - `apps/web/src/i18n/translations/`, `apps/mobile/src/i18n/translations/`: its strings
 - `apps/server/src/provider/agentContextBudget.json`: the larger MCP tool list
 

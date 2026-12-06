@@ -388,6 +388,25 @@ function ValueRow(props: {
   );
 }
 
+/** Fork: quota and upstream schedules are declared in config, so the form only describes them. */
+function declaredScheduleSummary(
+  declared: NonNullable<ScheduleDraft["declared"]>,
+  m: MessageResolver,
+): string {
+  const minutes = Math.round(declared.checkEveryMs / 60_000);
+  const summary =
+    declared.type === "quota"
+      ? m(
+          msg`Checks every ${{ minutes }} min and runs while the weekly surplus is at least ${{ surplus: declared.minWeeklySurplus }} and ${{ session: declared.minSessionLeft }} of the session is left, and the project has no live thread.`,
+        )
+      : m(
+          msg`Fetches every ${{ minutes }} min and runs once for each new head of ${{ upstream: declared.upstream }} that ${{ base: declared.base }} doesn't contain, while the project has no live thread.`,
+        );
+  return declared.cooldownMs === undefined
+    ? summary
+    : `${summary} ${m(msg`At most one run every ${{ hours: Math.round((declared.cooldownMs / 3_600_000) * 10) / 10 }} h.`)}`;
+}
+
 function Caption(props: { readonly children: string; readonly tone?: "danger" }) {
   const theme = useTheme();
   return (
@@ -1021,7 +1040,9 @@ function ScheduledTaskEditor(props: {
             }}
           />
         </View>
-        {draft.schedule.mode === "fixed_time" ? (
+        {draft.schedule.declared ? (
+          <Caption key="declared">{declaredScheduleSummary(draft.schedule.declared, m)}</Caption>
+        ) : draft.schedule.mode === "fixed_time" ? (
           <>
             <FormField
               key="time"
