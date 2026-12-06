@@ -13,7 +13,7 @@ Hear the agent's answer instead of reading it. When a turn finishes, T3 Code can
 
 - Only the final assistant message of a turn, not tool output or the agent's narration along the way.
 - Code blocks, tables, images, and URLs are skipped. Short inline code is read as a word, and links are read by their label.
-- Replies longer than about 1,500 characters are cut at a sentence boundary, so a long answer becomes a short summary of its start rather than minutes of audio.
+- Long replies are cut at a sentence boundary: after about 1,500 characters with Gemini, to keep each reply one small request, and after about 5,000 (a few minutes of speech) with Kokoro.
 - With Gemini, text is sent from your environment to Google for synthesis. With Kokoro it never leaves the server. Audio is played in your browser and not stored.
 
 ## Kokoro on your own server

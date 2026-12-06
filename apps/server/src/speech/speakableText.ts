@@ -1,13 +1,7 @@
-/**
- * Cloud TTS free tiers allow a handful of requests a minute, and a long reply is minutes of
- * audio nobody waits for, so one reply becomes one request of at most this many characters.
- */
-const SPOKEN_REPLY_MAX_CHARS = 1500;
-
 const FENCE = /^\s*(`{3,}|~{3,})/;
 
 /** Prose worth hearing from an assistant's Markdown: code, tables, images and URLs go. */
-export function speakableText(markdown: string, maxChars = SPOKEN_REPLY_MAX_CHARS): string {
+export function speakableText(markdown: string, maxChars: number): string {
   const lines: string[] = [];
   let fence: string | null = null;
   for (const raw of markdown.replace(/\r\n?/g, "\n").split("\n")) {

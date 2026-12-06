@@ -16,7 +16,7 @@ describe("speakableText", () => {
       "",
       "That should do it.",
     ].join("\n");
-    expect(speakableText(reply)).toBe("Here is the fix: That should do it.");
+    expect(speakableText(reply, 1500)).toBe("Here is the fix: That should do it.");
   });
 
   it("reads Markdown structure as sentences", () => {
@@ -30,13 +30,13 @@ describe("speakableText", () => {
       "---",
       "![diagram](x.png)",
     ].join("\n");
-    expect(speakableText(reply)).toBe(
+    expect(speakableText(reply, 1500)).toBe(
       "Summary. Fixed the login bug. Ran vp test. See a link for more.",
     );
   });
 
   it("replaces long inline code with a pronoun instead of spelling a path", () => {
-    expect(speakableText("Edit `apps/server/src/speech/speakableText.ts` now.")).toBe(
+    expect(speakableText("Edit `apps/server/src/speech/speakableText.ts` now.", 1500)).toBe(
       "Edit that now.",
     );
   });
@@ -49,6 +49,6 @@ describe("speakableText", () => {
   });
 
   it("is empty for a reply that is only code", () => {
-    expect(speakableText("```\nls\n```")).toBe("");
+    expect(speakableText("```\nls\n```", 1500)).toBe("");
   });
 });

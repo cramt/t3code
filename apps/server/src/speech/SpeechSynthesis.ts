@@ -24,6 +24,16 @@ import {
 import { kokoroSpeechRequest } from "./kokoro.ts";
 import { speakableText } from "./speakableText.ts";
 
+/**
+ * Gemini's free tier counts every request, so a reply stays one short request. Kokoro runs on the
+ * server with no quota and reads ~5000 characters in seconds; that is also its own input limit
+ * (nixconf `modules/services/_kokoro/server.py` MAX_INPUT_CHARS).
+ */
+const SPOKEN_REPLY_MAX_CHARS = { gemini: 1500, kokoro: 5000 } as const satisfies Record<
+  SpeechSynthesisBackend["provider"],
+  number
+>;
+
 const isApiKey = Schema.is(CloudSpeechApiKey);
 type Fail = (reason: SpeechSynthesisError["reason"]) => SpeechSynthesisError;
 
@@ -100,7 +110,7 @@ export const layer = Layer.effect(
       function* ({ backend, text }: SpeechSynthesisRequest) {
         const fail: Fail = (reason) =>
           new SpeechSynthesisError({ provider: backend.provider, reason });
-        const prose = speakableText(text);
+        const prose = speakableText(text, SPOKEN_REPLY_MAX_CHARS[backend.provider]);
         if (!prose) return yield* fail("nothing-to-say");
         switch (backend.provider) {
           case "gemini":
