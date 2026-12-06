@@ -9,6 +9,7 @@ import { splitReadAloudSpans } from "@t3tools/shared/read-aloud";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
+import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
 
@@ -27,6 +28,7 @@ import { mp3Duration } from "./synthesisTimings.ts";
 // a request and answers once the whole WAV is made, so short pieces start playback sooner.
 const KOKORO_TEXT_LIMIT = 1000;
 const KOKORO_MODEL = "kokoro";
+const isSynthesisError = Schema.is(SpeechSynthesisError);
 
 /** The OpenAI-shaped speech route of the owner's Kokoro server; it answers with a 24 kHz mono WAV. */
 const kokoroSpeechRequest = (
@@ -87,7 +89,7 @@ export const layer = Layer.effect(
     const settings = yield* ServerSettings.ServerSettingsService;
     const http = yield* HttpClient.HttpClient;
     const unavailable = (cause?: unknown) =>
-      cause instanceof SpeechSynthesisError
+      isSynthesisError(cause)
         ? cause
         : new SpeechSynthesisError({ provider: "kokoro", reason: "unavailable", cause });
     const endpoint = settings.getSettings.pipe(
