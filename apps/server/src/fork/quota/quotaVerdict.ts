@@ -1,7 +1,7 @@
 import type { ServerProviderUsageWindow } from "@t3tools/contracts";
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
-/** An account at or under this share of its week counts as spent, so it isn't the one used next. */
+/** An account at or under this share of its week counts as spent: it isn't used next, and its overspend is sunk. */
 const SPENT_WEEKLY_LEFT = 0.05;
 
 export interface QuotaAccount {
@@ -52,10 +52,19 @@ function format(value: number): string {
   return value.toFixed(2);
 }
 
+function weeklySurplusOf(weekly: ServerProviderUsageWindow, nowMs: number): number {
+  const reset = resetMs(weekly);
+  const durationMs =
+    weekly.windowDurationMins === undefined ? WEEK_MS : weekly.windowDurationMins * 60_000;
+  // A window with no reset time hasn't started: all of it is still to run.
+  const stillToRun = reset === null ? 1 : Math.min(1, Math.max(0, (reset - nowMs) / durationMs));
+  return leftOf(weekly) - stillToRun;
+}
+
 /**
- * Whether a run fits in quota that would otherwise go unused: the account spent next (soonest
- * weekly reset with any left) must be ahead of weekly pace with room in its session. FORK.md,
- * "Quota-gated tasks", has the why.
+ * Whether a run fits in quota that would otherwise go unused: the pool's weekly surplus, summed
+ * over its accounts, must clear the threshold, and the account spent next (soonest weekly reset
+ * with any left) must have room in its session. FORK.md, "Quota-gated tasks", has the why.
  */
 export function quotaVerdict(
   accounts: ReadonlyArray<QuotaAccount>,
@@ -65,7 +74,7 @@ export function quotaVerdict(
   const usable = accounts.flatMap((account) => {
     const weekly = windowOf(account, "weekly");
     if (weekly === undefined || leftOf(weekly) <= SPENT_WEEKLY_LEFT) return [];
-    return [{ account, weekly }];
+    return [{ account, weekly, surplus: weeklySurplusOf(weekly, nowMs) }];
   });
   if (usable.length === 0) {
     return {
@@ -84,22 +93,21 @@ export function quotaVerdict(
       ? candidate
       : soonest,
   );
-  const reset = resetMs(next.weekly);
-  const durationMs =
-    next.weekly.windowDurationMins === undefined
-      ? WEEK_MS
-      : next.weekly.windowDurationMins * 60_000;
-  // A window with no reset time hasn't started: all of it is still to run.
-  const stillToRun = reset === null ? 1 : Math.min(1, Math.max(0, (reset - nowMs) / durationMs));
-  const weeklySurplus = leftOf(next.weekly) - stillToRun;
+  const weeklySurplus = usable.reduce((sum, entry) => sum + entry.surplus, 0);
   const session = windowOf(next.account, "session");
   // Likewise a fresh session window reads as wholly left.
   const sessionLeft = session === undefined || resetMs(session) === null ? 1 : leftOf(session);
   const go =
     weeklySurplus >= thresholds.minWeeklySurplus && sessionLeft >= thresholds.minSessionLeft;
-  const reason = `${next.account.label}: weekly surplus ${format(weeklySurplus)} (want ${format(
+  const perAccount =
+    usable.length === 1
+      ? ""
+      : ` (${usable.map((entry) => `${entry.account.label} ${format(entry.surplus)}`).join(", ")})`;
+  const reason = `weekly surplus ${format(weeklySurplus)}${perAccount} (want ${format(
     thresholds.minWeeklySurplus,
-  )}), session ${format(sessionLeft)} left (want ${format(thresholds.minSessionLeft)})`;
+  )}), ${next.account.label} session ${format(sessionLeft)} left (want ${format(
+    thresholds.minSessionLeft,
+  )})`;
   return go
     ? { go, account: next.account.label, weeklySurplus, sessionLeft, reason }
     : { go, account: next.account.label, weeklySurplus, sessionLeft, reason };

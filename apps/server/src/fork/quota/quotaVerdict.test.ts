@@ -69,18 +69,33 @@ describe("quotaVerdict", () => {
     expect(verdict.sessionLeft).toBeCloseTo(0.3);
   });
 
-  it("judges the account whose week resets soonest, which a pool spends next", () => {
+  it("sums the pool's surplus, so a later account covers one behind pace", () => {
+    // Shaped like 2026-12-09: the fill-first account is behind, the other barely touched.
     const verdict = quotaVerdict(
       [
-        account("later", window("weekly", 0, 6 * DAY)),
-        account("sooner", window("weekly", 50, 1 * DAY)),
+        account("later", window("weekly", 2, 5 * DAY), window("session", 90, 2 * HOUR)),
+        account("sooner", window("weekly", 75, 2.5 * DAY), window("session", 8, 2 * HOUR)),
       ],
       thresholds,
       NOW,
     );
+    expect(verdict.go).toBe(true);
+    expect(verdict.weeklySurplus).toBeCloseTo(0.25 - 2.5 / 7 + (0.98 - 5 / 7));
+    // The session judged is the one the hub spends next.
     expect(verdict.account).toBe("sooner");
-    // 0.5 left with a seventh of the week to run.
-    expect(verdict.weeklySurplus).toBeCloseTo(0.5 - 1 / 7);
+    expect(verdict.sessionLeft).toBeCloseTo(0.92);
+  });
+
+  it("holds when the whole pool is behind pace", () => {
+    const verdict = quotaVerdict(
+      [
+        account("later", window("weekly", 40, 5 * DAY)),
+        account("sooner", window("weekly", 75, 2.5 * DAY)),
+      ],
+      thresholds,
+      NOW,
+    );
+    expect(verdict.go).toBe(false);
   });
 
   it("skips an account with 5% or less of its week left", () => {
