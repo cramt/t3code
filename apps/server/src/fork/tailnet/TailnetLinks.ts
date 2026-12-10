@@ -97,7 +97,7 @@ const routes = HttpRouter.use((router) =>
       if (Option.isNone(node)) return refusal(403, "not_a_tailnet_peer");
       const declared = config.links.find((link) => link.node === node.value.name);
       if (declared === undefined) return refusal(404, "not_a_declared_peer");
-      if (!(yield* links.enabled)) return refusal(409, "linked_environments_off");
+      if (links.disabled !== undefined) return refusal(409, "linked_environments_off");
       return declared;
     });
 

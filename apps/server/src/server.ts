@@ -41,6 +41,7 @@ import packageJson from "../package.json" with { type: "json" };
 import { withRootRequestSpans, withUntracedRequests } from "./http.ts";
 import * as ServerHttp from "./http.ts";
 import {
+  exemptLongUploadsFromRequestTimeout,
   guardHttpResponseWriteErrors,
   keepIdleConnections,
   rejectRequestsUntilServing,
@@ -421,8 +422,10 @@ const layerHttpServer = Layer.unwrap(
     return NodeHttpServer.layer(
       () => {
         const server = rejectRequestsUntilServing(
-          keepIdleConnections(
-            guardHttpResponseWriteErrors(attachProxySocket(NodeHttp.createServer(), tailnet)),
+          exemptLongUploadsFromRequestTimeout(
+            keepIdleConnections(
+              guardHttpResponseWriteErrors(attachProxySocket(NodeHttp.createServer(), tailnet)),
+            ),
           ),
           () => Ref.getUnsafe(migrationProgress.current),
         );
