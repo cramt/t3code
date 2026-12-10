@@ -81,17 +81,31 @@ export interface EndpointerOptions {
   readonly maxUtteranceMs?: number;
 }
 
+const MIN_SPEECH_LEVEL = 0.08;
+// Meter levels are √amplitude, so 1.6× is about 8 dB over the floor: speech held to a phone in a
+// moving car clears it, road noise mostly doesn't. Tuned on synthetic car traces (2026-12-10).
+const SPEECH_OVER_FLOOR = 1.6;
+const FLOOR_FALL_MS = 150;
+const FLOOR_RISE_MS = 8000;
+// Mid-utterance the floor barely moves, or a long sentence would raise it into the speaker's voice.
+const FLOOR_RISE_SPEAKING_MS = 20_000;
+// An onset is voiced frames with gaps no longer than this; scattered noise spikes never add up.
+const ONSET_GAP_MS = 100;
+
 /**
- * Decides when someone has finished speaking from microphone levels (0–1 RMS-ish, as the
- * dictation meters report them). The speech threshold rides above a running noise-floor estimate,
- * so a fan or a car doesn't read as talking.
+ * Decides when someone has finished speaking from microphone levels (0–1, as the dictation meters
+ * report them). The floor is a minimum tracker over every sample: it drops quickly into the
+ * quiet between syllables and rises slowly under steady noise, so a car's hum becomes the floor
+ * instead of reading as endless talking.
  */
 export function createEndpointer(options: EndpointerOptions = {}) {
   const minSpeechMs = options.minSpeechMs ?? 250;
   const endSilenceMs = options.endSilenceMs ?? 1300;
   const maxUtteranceMs = options.maxUtteranceMs ?? 120_000;
-  let floor = 0.02;
-  let speechMs = 0;
+  // Seeded from the first sample: a call opens the microphone before the person speaks.
+  let floor: number | null = null;
+  let onsetMs = 0;
+  let onsetGapMs = 0;
   let silenceMs = 0;
   let startedAt: number | null = null;
   let last: number | null = null;
@@ -100,19 +114,24 @@ export function createEndpointer(options: EndpointerOptions = {}) {
     push(level: number, now: number): "waiting" | "speaking" | "ended" {
       const elapsed = last === null ? 0 : Math.min(now - last, 500);
       last = now;
-      const threshold = Math.max(0.08, floor * 2.5);
-      if (level >= threshold) {
-        speechMs += elapsed;
-        silenceMs = 0;
-        startedAt ??= now;
-      } else {
-        floor = floor * 0.95 + level * 0.05;
-        if (speechMs > 0) silenceMs += elapsed;
-      }
-      const heard = speechMs >= minSpeechMs;
-      if (heard && (silenceMs >= endSilenceMs || now - (startedAt ?? now) >= maxUtteranceMs))
-        return "ended";
-      return heard ? "speaking" : "waiting";
+      floor ??= level;
+      const voiced = level >= Math.max(MIN_SPEECH_LEVEL, floor * SPEECH_OVER_FLOOR);
+      const tau =
+        level < floor ? FLOOR_FALL_MS : startedAt === null ? FLOOR_RISE_MS : FLOOR_RISE_SPEAKING_MS;
+      floor += (level - floor) * (1 - Math.exp(-elapsed / tau));
+      if (startedAt === null) {
+        if (voiced) {
+          onsetMs += elapsed + onsetGapMs;
+          onsetGapMs = 0;
+        } else if ((onsetGapMs += elapsed) > ONSET_GAP_MS) {
+          onsetMs = 0;
+          onsetGapMs = 0;
+        }
+        if (onsetMs >= minSpeechMs) startedAt = now;
+      } else if (voiced) silenceMs = 0;
+      else silenceMs += elapsed;
+      if (startedAt === null) return "waiting";
+      return silenceMs >= endSilenceMs || now - startedAt >= maxUtteranceMs ? "ended" : "speaking";
     },
   };
 }

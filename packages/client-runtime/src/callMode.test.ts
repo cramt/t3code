@@ -58,6 +58,30 @@ describe("createEndpointer", () => {
   it("raises the bar above a loud noise floor", () => {
     expect(feed([[0.1, 6000]])).not.toContain("ended");
   });
+
+  // Road noise sits far above the fixed minimum; the floor has to learn it or speech never ends.
+  const roadNoise = (ms: number) =>
+    Array.from({ length: ms / 100 }, (_, i): [number, number] => [i % 2 ? 0.22 : 0.28, 100]);
+  const speechOverRoad = (ms: number) =>
+    Array.from({ length: ms / 100 }, (_, i): [number, number] => [
+      i % 4 === 3 ? 0.27 : i % 2 ? 0.48 : 0.55,
+      100,
+    ]);
+
+  it("ends an utterance spoken over road noise", () => {
+    const states = feed([...roadNoise(1000), ...speechOverRoad(3000), ...roadNoise(3000)]);
+    const speechEnd = (1000 + 3000) / 50;
+    expect(states.slice(0, speechEnd)).not.toContain("ended");
+    expect(states.at(-1)).toBe("ended");
+  });
+
+  it("ends an utterance that starts the moment the call listens", () => {
+    expect(feed([...speechOverRoad(3000), ...roadNoise(3000)]).at(-1)).toBe("ended");
+  });
+
+  it("does not end on road noise alone", () => {
+    expect(feed(roadNoise(15_000))).not.toContain("ended");
+  });
 });
 
 describe("nextCallPhase", () => {
