@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off - tailscaled's LocalAPI is HTTP over a Unix socket, which fetch cannot reach.
+// oxlint-disable effecttsgo/node-builtin-import -- tailscaled's LocalAPI is HTTP over a Unix socket, which fetch cannot reach.
 import * as NodeHttp from "node:http";
 import * as NodeNet from "node:net";
 

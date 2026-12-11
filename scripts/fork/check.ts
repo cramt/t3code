@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off globalConsole:off - A one-shot check; synchronous Node APIs keep it small.
+// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-console -- A one-shot check; synchronous Node APIs keep it small.
 // Fails when a file differs from upstream but FORK.md's ledger doesn't list it,
 // or when the ledger lists a file that no longer differs. The ledger is what
 // an agent reads to resolve upstream merge conflicts, so it must stay exact.

@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off globalConsole:off - Fork-only dev scripts; plain Node keeps them easy to rebuild after an upstream sync.
+// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-console -- Fork-only dev scripts; plain Node keeps them easy to rebuild after an upstream sync.
 // Builds the fork's standalone Android APK (FORK.md, "Car mode"): JS bundled in, release
 // build type, signed with the debug key for sideloading. Run inside `nix develop .#android`.
 //

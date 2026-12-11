@@ -283,6 +283,7 @@ Every path that differs from `upstream/main`, grouped by feature.
 - `apps/server/src/scheduledTasks/Schedule.ts`: a quota task's next check, and `isSameSchedule`
 - `apps/server/src/scheduledTasks/ScheduledTaskService.ts`: the gate before a scheduled fire of a quota task
 - `apps/server/src/orchestration-v2/runtimeLayer.ts`: `QuotaGate.layer` for the scheduled task service
+- `apps/server/src/orchestration-v2/runtimeLayer.test.ts`: the quota and upstream gates' inputs (`UsageLimitSources`, `VcsProcess`) for the scheduled-task test layer
 - `apps/web/src/components/settings/scheduledTasksSettings.logic.ts`: the quota label, draft mode and pass-through
 - `apps/web/src/components/settings/ScheduledTasksSettings.tsx`: the empty draft's `declared`, and the read-only thresholds
 - `apps/mobile/src/features/settings/scheduledTaskDraft.ts`: the quota draft mode and pass-through

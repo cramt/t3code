@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off - A second listener for the same Node HTTP server.
+// oxlint-disable effecttsgo/node-builtin-import -- A second listener for the same Node HTTP server.
 import * as NodeFS from "node:fs";
 import type * as NodeHttp from "node:http";
 import * as NodeNet from "node:net";

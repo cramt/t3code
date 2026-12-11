@@ -113,7 +113,7 @@ describe("speakableText", () => {
   });
 
   it("cuts long text at a sentence end", () => {
-    const text = `${"This is a sentence. ".repeat(40)}`;
+    const text = "This is a sentence. ".repeat(40);
     const spoken = speakableText(text, 100);
     expect(spoken.length).toBeLessThanOrEqual(100);
     expect(spoken.endsWith(".")).toBe(true);

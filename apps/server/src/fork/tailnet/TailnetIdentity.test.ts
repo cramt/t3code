@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off - A stand-in tailscaled on a real Unix socket.
+// oxlint-disable effecttsgo/node-builtin-import -- A stand-in tailscaled on a real Unix socket.
 import * as NodeFS from "node:fs";
 import * as NodeHttp from "node:http";
 import * as NodeOS from "node:os";

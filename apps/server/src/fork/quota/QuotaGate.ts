@@ -1,5 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off
-// Effect's FileSystem has no statfs, which the free-space check needs.
+// oxlint-disable effecttsgo/node-builtin-import -- Effect's FileSystem has no statfs, which the free-space check needs
 import type { ScheduledTask } from "@t3tools/contracts";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";

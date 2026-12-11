@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off - Read once at startup, before any service exists.
+// oxlint-disable effecttsgo/node-builtin-import -- Read once at startup, before any service exists.
 import * as NodeFS from "node:fs";
 
 import { AuthMcpClientAccess, TrimmedNonEmptyString } from "@t3tools/contracts";
