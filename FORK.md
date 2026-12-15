@@ -307,6 +307,7 @@ Every path that differs from `upstream/main`, grouped by feature.
 - `apps/mobile-nitro/src/features/settings/ScheduledTasksScreen.tsx`: the read-only description
 - `apps/web/src/i18n/translations/`, `apps/mobile/src/i18n/translations/`: its strings
 - `apps/server/src/provider/agentContextBudget.json`: the larger MCP tool list
+- `apps/server/src/provider/AgentContextBudget.test.ts`: the quota gate's input (`UsageLimitSources`) for the measured runtime layer
 
 ### Spoken replies (Kokoro)
 
