@@ -10,9 +10,8 @@ import {
 } from "@t3tools/contracts";
 import type { Atom } from "effect/reactivity";
 import Constants from "expo-constants";
-import { msg } from "gt-react-native";
+import { getMessages, msg } from "gt-react-native";
 
-import { m } from "../../i18n/messages";
 import { makeQueuedMessageMetadata } from "../../lib/commandMetadata";
 import { scopedThreadKey } from "../../lib/scopedEntities";
 import { appAtomRegistry } from "../../state/atom-registry";
@@ -95,12 +94,13 @@ async function announce(shell: EnvironmentThreadShell, key: string): Promise<voi
   if (attention === null || attention.key !== key) return;
   const asksSomething = attention.kind === "approval" || attention.kind === "input";
   const requests = asksSomething ? await loadPendingRequests(refOf(shell)) : null;
+  const m = await getMessages();
   carModeNative?.postConversation({
     environmentId: shell.environmentId,
     threadId: shell.id,
     title: shell.title.trim() || m(msg("Untitled thread")),
     messageKey: key,
-    text: carMessageText(attention, shell, requests),
+    text: carMessageText(attention, shell, requests, m),
     at: Date.now(),
     openUrl: `${appScheme()}:/${threadPath(shell)}`,
     meLabel: m(msg("You")),
@@ -233,7 +233,8 @@ function drainReplies(): void {
   }
 }
 
-export function startCarMode(): void {
+export async function startCarMode(): Promise<void> {
+  const m = await getMessages();
   carModeNative?.start(
     m(msg("Car mode is on")),
     m(msg`Agent updates are read out in ${{ product: "Android Auto" }}.`),

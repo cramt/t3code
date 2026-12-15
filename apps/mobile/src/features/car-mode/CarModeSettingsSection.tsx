@@ -1,11 +1,10 @@
 import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
 import { settleAsyncResult, squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
-import { useGT } from "gt-react-native";
+import { useGT, useMessages } from "gt-react-native";
 import { useSyncExternalStore } from "react";
 import { Linking } from "react-native";
 
 import * as Dialog from "../../components/ui/Dialog";
-import { m } from "../../i18n/messages";
 import { runtime } from "../../lib/runtime";
 import { requestAgentNotificationPermission } from "../agent-awareness/notificationPermissions";
 import { SettingsSection } from "../settings/components/SettingsSection";
@@ -25,6 +24,7 @@ function readRunning(): boolean {
 /** Renders nothing where the native module is missing: iOS, and Android builds without it. */
 export function CarModeSettingsSection() {
   const gt = useGT();
+  const m = useMessages();
   const running = useSyncExternalStore(subscribeRunning, readRunning, () => false);
   if (carModeNative === null) return null;
 
@@ -53,7 +53,7 @@ export function CarModeSettingsSection() {
       );
       return;
     }
-    startCarMode();
+    await startCarMode();
   };
 
   return (

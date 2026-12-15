@@ -2,11 +2,10 @@ import { startSpokenReply } from "@t3tools/client-runtime/spoken-reply";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import type { PreparedConnection } from "@t3tools/client-runtime/connection";
 import type { SpeechSynthesisBackend } from "@t3tools/contracts";
-import { msg } from "gt-react";
+import { getMessages, msg } from "gt-react";
 import { Atom } from "effect/reactivity";
 
 import { toastManager } from "../../components/ui/toast";
-import { m } from "../../i18n/messages";
 import { appAtomRegistry } from "../../rpc/atomRegistry";
 import { runEnvironmentSpeech } from "../runEnvironmentSpeech";
 
@@ -74,6 +73,7 @@ export async function speakReply(input: {
   } catch (cause) {
     if (!live()) return outcome;
     stopSpokenReply(input.key, "failed");
+    const m = await getMessages();
     toastManager.add({
       type: "error",
       title: m(msg("Couldn’t read the reply aloud")),

@@ -9,9 +9,7 @@ import type {
   ThreadUserInputQuestion,
 } from "@t3tools/client-runtime/state/thread-requests";
 import { isListedThreadLineage, type RuntimeRequestId } from "@t3tools/contracts";
-import { msg } from "gt-react-native";
-
-import { m } from "../../i18n/messages";
+import { type M, msg, mSource } from "gt-react-native";
 
 /** Why a thread wants the driver; `key` changes once per occasion, so each is announced once. */
 export type CarAttention =
@@ -63,7 +61,7 @@ function latestAgentText(shell: EnvironmentThreadShell): string {
   return message?.role === "assistant" ? speakableText(message.text) : "";
 }
 
-function spokenQuestion(question: ThreadUserInputQuestion, resolve: typeof m): string {
+function spokenQuestion(question: ThreadUserInputQuestion, resolve: M): string {
   const options = question.options.map((option) => option.label);
   return options.length === 0
     ? question.question
@@ -75,7 +73,7 @@ export function carMessageText(
   attention: CarAttention,
   shell: EnvironmentThreadShell,
   requests: PendingThreadRequests | null,
-  resolve: typeof m = m,
+  resolve: M = mSource,
 ): string {
   const agentText = latestAgentText(shell);
   switch (attention.kind) {
