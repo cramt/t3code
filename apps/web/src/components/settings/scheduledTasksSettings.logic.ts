@@ -265,6 +265,7 @@ export function webhookDeliveryLabel(
 export function scheduleFromDraft(
   draft: DraftState,
   m: M = mSource,
+  sendWebhookSettings = false,
 ): ScheduledTaskUpsertSchedule | null {
   if (draft.scheduleMode === "quota" || draft.scheduleMode === "upstream") return draft.declared;
   if (scheduleDraftErrors(draft, m).length > 0) return null;
@@ -308,7 +309,7 @@ export function scheduleFromDraft(
           }
         : null,
       maxDeliveryAgeMinutes,
-      ...(webhookDedupeDraftChanged(draft)
+      ...(sendWebhookSettings || webhookDedupeDraftChanged(draft)
         ? {
             dedupe: {
               ...(replayKey ? { replayKey } : {}),
@@ -318,7 +319,7 @@ export function scheduleFromDraft(
           }
         : {}),
       // Only edited filters are sent; the server keeps the stored ones otherwise.
-      ...(webhookFilterDraftsChanged(draft.savedFilters, draft.filters)
+      ...(sendWebhookSettings || webhookFilterDraftsChanged(draft.savedFilters, draft.filters)
         ? { filters: parsedFilters.filters }
         : {}),
     };
