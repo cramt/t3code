@@ -2,9 +2,13 @@
   description = "cramt's unofficial T3 Code fork: dev shells";
 
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+  # Node only: engines.node wants 26.15.1 (https://github.com/NixOS/nixpkgs/pull/603772),
+  # which nixos-unstable lacks, and bumping nixpkgs would move playwright-driver
+  # past the lockfile. Drop this once nixos-unstable has the engines.node version.
+  inputs.nixpkgs-node.url = "github:NixOS/nixpkgs/ef998bb84eaf7bb55e3aeecb6768d59da99b0b9a";
 
   outputs =
-    { nixpkgs, ... }:
+    { nixpkgs, nixpkgs-node, ... }:
     let
       systems = [
         "x86_64-linux"
@@ -49,7 +53,7 @@
           sdkRoot = "${android.androidsdk}/libexec/android-sdk";
 
           common = with pkgs; [
-            nodejs_26
+            nixpkgs-node.legacyPackages.${pkgs.stdenv.hostPlatform.system}.nodejs_26
             # nixpkgs trails packageManager by a few patches; pnpm switches itself
             # to the pinned version (manage-package-manager-versions).
             pnpm
