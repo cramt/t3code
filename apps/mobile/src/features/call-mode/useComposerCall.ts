@@ -5,7 +5,7 @@ import { deriveLatestThreadRun } from "@t3tools/client-runtime/state/thread-exec
 import type { VoiceInputState } from "@t3tools/client-runtime/voice-input";
 import type { RunId } from "@t3tools/contracts/baseSchemas";
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
-import { Atom } from "effect/reactivity";
+import * as Atom from "effect/reactivity/Atom";
 import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
 import { useGT } from "gt-react-native";
 import { useEffect, useRef, useState } from "react";

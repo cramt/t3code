@@ -6,9 +6,12 @@ import { deriveLatestThreadRun } from "@t3tools/client-runtime/state/thread-exec
 import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
-import { DEFAULT_SPEECH_SYNTHESIS_BACKEND, spokenReplyProviders } from "@t3tools/contracts/speechSynthesis";
+import {
+  DEFAULT_SPEECH_SYNTHESIS_BACKEND,
+  spokenReplyProviders,
+} from "@t3tools/contracts/speechSynthesis";
 import * as Option from "effect/Option";
-import { Atom } from "effect/reactivity";
+import * as Atom from "effect/reactivity/Atom";
 import { useEffect, useRef, useState } from "react";
 
 import { useStableCallback } from "../../hooks/useStableCallback";

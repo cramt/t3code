@@ -1,6 +1,6 @@
 import { useAtomValue } from "@effect/atom-react";
 import { GUEST_NAME_MAX_LENGTH } from "@t3tools/contracts/guestShare";
-import { AsyncResult } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { T, useGT } from "gt-react-native";
 import { useState } from "react";
 import { TextInput, View } from "react-native";

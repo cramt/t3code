@@ -1,6 +1,13 @@
 import { useAtomValue } from "@effect/atom-react";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import { DEFAULT_SPEECH_SYNTHESIS_BACKEND, KOKORO_TTS_VOICES, spokenReplyProviders, type KokoroTtsVoice, type SpeechSynthesisBackend, type SpokenReplyProvider } from "@t3tools/contracts/speechSynthesis";
+import {
+  DEFAULT_SPEECH_SYNTHESIS_BACKEND,
+  KOKORO_TTS_VOICES,
+  spokenReplyProviders,
+  type KokoroTtsVoice,
+  type SpeechSynthesisBackend,
+  type SpokenReplyProvider,
+} from "@t3tools/contracts/speechSynthesis";
 import { T, useGT, Var } from "gt-react";
 import { CpuIcon, PlayIcon, SquareIcon, VolumeXIcon } from "lucide-react";
 

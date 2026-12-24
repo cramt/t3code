@@ -1,5 +1,5 @@
 import { setMessageSenderNameSource } from "@t3tools/client-runtime/message-sender";
-import { AsyncResult } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 
 import { appAtomRegistry } from "../../state/atom-registry";
 import { mobilePreferencesAtom } from "../../state/preferences";

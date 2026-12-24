@@ -3,7 +3,7 @@ import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import type { PreparedConnection } from "@t3tools/client-runtime/connection";
 import type { SpeechSynthesisBackend } from "@t3tools/contracts/speechSynthesis";
 import { getMessages, msg } from "gt-react";
-import { Atom } from "effect/reactivity";
+import * as Atom from "effect/reactivity/Atom";
 
 import { toastManager } from "../../components/ui/toast";
 import { appAtomRegistry } from "../../rpc/atomRegistry";

@@ -312,7 +312,7 @@ Every path that differs from `upstream/main`, grouped by feature.
 ### Spoken replies (Kokoro)
 
 - `packages/contracts/src/speechSynthesis.ts`
-- `packages/contracts/src/index.ts`: the `speechSynthesis.ts` export
+- `packages/contracts/package.json`: the `./speechSynthesis` export
 - `packages/contracts/src/readAloud.ts`: `kokoro` in `SpeechSynthesisProvider` and `READ_ALOUD_LABELS`
 - `packages/contracts/src/settings.ts`: client setting `spokenReplies`
 - `packages/contracts/src/environment.ts`: the `spokenReplyProviders` capability
