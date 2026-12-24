@@ -4,7 +4,7 @@ import {
   BearerConnectionRegistration,
   BearerConnectionTarget,
 } from "@t3tools/client-runtime/connection";
-import { EnvironmentId } from "@t3tools/contracts";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import * as Schema from "effect/Schema";
 
 /** One server the device's managed configuration says this app should be signed in to. */

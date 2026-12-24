@@ -1,4 +1,4 @@
-import type { ServerProviderUsageWindow } from "@t3tools/contracts";
+import type { ServerProviderUsageWindow } from "@t3tools/contracts/providerUsageLimits";
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 /** An account at or under this share of its week counts as spent: it isn't used next, and its overspend is sunk. */

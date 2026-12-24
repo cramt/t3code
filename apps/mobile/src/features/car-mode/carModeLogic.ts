@@ -8,7 +8,8 @@ import type {
   PendingThreadRequests,
   ThreadUserInputQuestion,
 } from "@t3tools/client-runtime/state/thread-requests";
-import { isListedThreadLineage, type RuntimeRequestId } from "@t3tools/contracts";
+import type { RuntimeRequestId } from "@t3tools/contracts/baseSchemas";
+import { isListedThreadLineage } from "@t3tools/contracts/orchestrationV2";
 import { type M, msg, mSource } from "gt-react-native";
 
 /** Why a thread wants the driver; `key` changes once per occasion, so each is announced once. */

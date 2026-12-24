@@ -1,4 +1,4 @@
-import { GUEST_NAME_MAX_LENGTH } from "@t3tools/contracts";
+import { GUEST_NAME_MAX_LENGTH } from "@t3tools/contracts/guestShare";
 import { useGT } from "gt-react";
 
 import { DraftInput } from "../ui/draft-input";

@@ -1,4 +1,5 @@
-import type { MessageId, OrchestrationV2RunStatus, RunId } from "@t3tools/contracts";
+import type { MessageId, RunId } from "@t3tools/contracts/baseSchemas";
+import type { OrchestrationV2RunStatus } from "@t3tools/contracts/orchestrationV2";
 
 const SETTLED: ReadonlySet<OrchestrationV2RunStatus> = new Set([
   "completed",

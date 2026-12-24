@@ -3,13 +3,10 @@ import { createEndpointer, settledCallRun } from "@t3tools/client-runtime/call-m
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import { replyEnvironment } from "@t3tools/client-runtime/voice-defaults";
 import { deriveLatestThreadRun } from "@t3tools/client-runtime/state/thread-execution";
-import {
-  AuthOrchestrationOperateScope,
-  DEFAULT_SPEECH_SYNTHESIS_BACKEND,
-  spokenReplyProviders,
-  type EnvironmentId,
-  type ScopedThreadRef,
-} from "@t3tools/contracts";
+import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import { DEFAULT_SPEECH_SYNTHESIS_BACKEND, spokenReplyProviders } from "@t3tools/contracts/speechSynthesis";
 import * as Option from "effect/Option";
 import { Atom } from "effect/reactivity";
 import { useEffect, useRef, useState } from "react";

@@ -1,5 +1,5 @@
 import type { CallPhase } from "@t3tools/client-runtime/call-mode";
-import type { ScopedThreadRef } from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { T, useGT } from "gt-react";
 import { PhoneIcon, PhoneOffIcon } from "lucide-react";
 

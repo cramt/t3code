@@ -1,7 +1,8 @@
 // oxlint-disable effecttsgo/node-builtin-import -- Read once at startup, before any service exists.
 import * as NodeFS from "node:fs";
 
-import { AuthMcpClientAccess, TrimmedNonEmptyString } from "@t3tools/contracts";
+import { AuthMcpClientAccess } from "@t3tools/contracts/auth";
+import { TrimmedNonEmptyString } from "@t3tools/contracts/baseSchemas";
 import * as Config from "effect/Config";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";

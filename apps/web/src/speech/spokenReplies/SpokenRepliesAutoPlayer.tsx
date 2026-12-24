@@ -1,7 +1,7 @@
 import { useAtomValue } from "@effect/atom-react";
 import { deriveLatestThreadRun } from "@t3tools/client-runtime/state/thread-execution";
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
-import type { ScopedThreadRef } from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { Atom } from "effect/reactivity";
 import { useEffect, useState } from "react";
 

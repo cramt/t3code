@@ -1,6 +1,6 @@
 import { useAtomValue } from "@effect/atom-react";
 import { createCallStore, type CallEvent, type CallPhase } from "@t3tools/client-runtime/call-mode";
-import type { ScopedThreadRef } from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 
 import { appAtomRegistry } from "../../rpc/atomRegistry";
 import { stopSpokenReply } from "../spokenReplies/spokenReplyPlayer";

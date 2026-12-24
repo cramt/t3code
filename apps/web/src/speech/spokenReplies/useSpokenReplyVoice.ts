@@ -1,4 +1,5 @@
-import { AuthOrchestrationOperateScope, spokenReplyProviders } from "@t3tools/contracts";
+import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
+import { spokenReplyProviders } from "@t3tools/contracts/speechSynthesis";
 import * as Option from "effect/Option";
 
 import { useClientSettings } from "../../hooks/useSettings";

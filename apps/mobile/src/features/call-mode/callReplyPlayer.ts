@@ -1,6 +1,6 @@
 import type { PreparedConnection } from "@t3tools/client-runtime/connection";
 import { startSpokenReply } from "@t3tools/client-runtime/spoken-reply";
-import type { SpeechSynthesisBackend } from "@t3tools/contracts";
+import type { SpeechSynthesisBackend } from "@t3tools/contracts/speechSynthesis";
 import { createAudioPlayer, type AudioPlayer } from "expo-audio";
 
 import {

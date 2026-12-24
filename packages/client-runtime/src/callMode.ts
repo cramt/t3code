@@ -1,9 +1,6 @@
-import type {
-  MessageId,
-  OrchestrationV2RunStatus,
-  RunId,
-  ScopedThreadRef,
-} from "@t3tools/contracts";
+import type { MessageId, RunId } from "@t3tools/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import type { OrchestrationV2RunStatus } from "@t3tools/contracts/orchestrationV2";
 import { Atom, type AtomRegistry } from "effect/reactivity";
 
 import { scopedThreadKey } from "./environment/scoped.ts";

@@ -1,4 +1,5 @@
-import { AuthMcpClientAccess, TrimmedNonEmptyString } from "@t3tools/contracts";
+import { AuthMcpClientAccess } from "@t3tools/contracts/auth";
+import { TrimmedNonEmptyString } from "@t3tools/contracts/baseSchemas";
 import { isLocalLoopbackHost, isTailnetHost } from "@t3tools/shared/hostClassification";
 import * as DateTime from "effect/DateTime";
 import * as Duration from "effect/Duration";

@@ -1,5 +1,6 @@
 import { finalRunReply } from "@t3tools/client-runtime/call-mode";
-import type { MessageId, RunId, ScopedThreadRef } from "@t3tools/contracts";
+import type { MessageId, RunId } from "@t3tools/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 
 import { appAtomRegistry } from "../../state/atom-registry";
 import { environmentThreadDetails } from "../../state/threads";

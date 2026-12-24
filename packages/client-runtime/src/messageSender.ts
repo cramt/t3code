@@ -1,4 +1,5 @@
-import { GUEST_NAME_MAX_LENGTH, type OrchestrationMessageContext } from "@t3tools/contracts";
+import type { OrchestrationMessageContext } from "@t3tools/contracts/composerContext";
+import { GUEST_NAME_MAX_LENGTH } from "@t3tools/contracts/guestShare";
 
 // The name belongs to this device, not to an environment, so one source serves every
 // connection. Each app registers where its "Your name" setting lives; startThreadTurn reads it.

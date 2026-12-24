@@ -1,10 +1,6 @@
-import {
-  KOKORO_TTS_VOICES,
-  SpeechSynthesisError,
-  type ServerSettingsError,
-  type SpeechSynthesisCatalog,
-  type SpeechSynthesisRequest,
-} from "@t3tools/contracts";
+import { SpeechSynthesisError, type SpeechSynthesisCatalog, type SpeechSynthesisRequest } from "@t3tools/contracts/readAloud";
+import type { ServerSettingsError } from "@t3tools/contracts/settings";
+import { KOKORO_TTS_VOICES } from "@t3tools/contracts/speechSynthesis";
 import { splitReadAloudSpans } from "@t3tools/shared/read-aloud";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";

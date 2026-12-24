@@ -1,7 +1,7 @@
 import { startSpokenReply } from "@t3tools/client-runtime/spoken-reply";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import type { PreparedConnection } from "@t3tools/client-runtime/connection";
-import type { SpeechSynthesisBackend } from "@t3tools/contracts";
+import type { SpeechSynthesisBackend } from "@t3tools/contracts/speechSynthesis";
 import { getMessages, msg } from "gt-react";
 import { Atom } from "effect/reactivity";
 

@@ -1,8 +1,5 @@
-import type {
-  EnvironmentId,
-  ServerVoiceDefaults,
-  VoiceTranscriptionDestination,
-} from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ServerVoiceDefaults, VoiceTranscriptionDestination } from "@t3tools/contracts/settings";
 
 type Environment = {
   readonly environmentId: EnvironmentId;

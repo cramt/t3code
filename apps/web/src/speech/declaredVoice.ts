@@ -3,7 +3,8 @@ import {
   declaredTranscription,
   shouldAdoptDeclared,
 } from "@t3tools/client-runtime/voice-defaults";
-import type { EnvironmentId, VoiceTranscriptionDestination } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { VoiceTranscriptionDestination } from "@t3tools/contracts/settings";
 import { useEffect } from "react";
 
 import { randomUUID } from "../lib/utils";

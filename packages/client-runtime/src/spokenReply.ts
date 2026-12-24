@@ -1,4 +1,5 @@
-import { SPEECH_SYNTHESIS_MAX_TEXT, type SpeechSynthesisBackend } from "@t3tools/contracts";
+import { SPEECH_SYNTHESIS_MAX_TEXT } from "@t3tools/contracts/readAloud";
+import type { SpeechSynthesisBackend } from "@t3tools/contracts/speechSynthesis";
 import { readAloudText } from "@t3tools/shared/read-aloud";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";

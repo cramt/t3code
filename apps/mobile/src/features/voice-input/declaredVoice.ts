@@ -5,11 +5,9 @@ import {
   replyEnvironment,
   shouldAdoptDeclared,
 } from "@t3tools/client-runtime/voice-defaults";
-import {
-  DEFAULT_SPEECH_SYNTHESIS_BACKEND,
-  type EnvironmentId,
-  type VoiceTranscriptionDestination,
-} from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { VoiceTranscriptionDestination } from "@t3tools/contracts/settings";
+import { DEFAULT_SPEECH_SYNTHESIS_BACKEND } from "@t3tools/contracts/speechSynthesis";
 import { File, Paths } from "expo-file-system";
 import { useEffect } from "react";
 

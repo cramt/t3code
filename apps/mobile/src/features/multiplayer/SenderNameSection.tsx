@@ -1,5 +1,5 @@
 import { useAtomValue } from "@effect/atom-react";
-import { GUEST_NAME_MAX_LENGTH } from "@t3tools/contracts";
+import { GUEST_NAME_MAX_LENGTH } from "@t3tools/contracts/guestShare";
 import { AsyncResult } from "effect/reactivity";
 import { T, useGT } from "gt-react-native";
 import { useState } from "react";
