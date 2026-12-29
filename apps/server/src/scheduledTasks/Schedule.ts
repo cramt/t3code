@@ -28,10 +28,7 @@ export function nextScheduledRunAt(
   }
   // Fork (FORK.md, "Quota-gated tasks", "Upstream-triggered tasks"): checked on this interval.
   if (schedule.type === "quota" || schedule.type === "upstream") {
-    return DateTime.addDuration(
-      from,
-      Math.max(schedule.checkEveryMs, MIN_SCHEDULED_TASK_INTERVAL_MS),
-    );
+    return DateTime.addDuration(from, scheduledTaskEffectiveIntervalMs(schedule.checkEveryMs));
   }
   if (schedule.type === "interval") {
     // Intervals advance elapsed time, including across daylight-saving changes.
