@@ -336,7 +336,6 @@ Every path that differs from `upstream/main`, grouped by feature.
 - `docs/user/voice-input.md`: the pointer to declared defaults
 - `docs/user/spoken-replies.md`
 - `docs/user/README.md`: the Spoken replies entry
-- `docs/README.md`: the Spoken replies link
 - `packages/contracts/src/settings.ts`: server setting `voice` (`ServerVoiceDefaults`) and its patch; server setting `speechSynthesisEndpoints`
 - `packages/client-runtime/src/voiceDefaults.ts`
 - `packages/client-runtime/package.json`: the `./voice-defaults` export
