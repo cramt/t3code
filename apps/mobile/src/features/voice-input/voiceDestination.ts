@@ -38,6 +38,7 @@ import { fetch as expoFetch } from "expo/fetch";
 
 import { appAtomRegistry } from "../../state/atom-registry";
 import { mobilePreferencesAtom } from "../../state/preferences";
+import { launchFreshAtom } from "../../state/launch-fresh";
 import { environmentPresentations } from "../../state/presentation";
 import { environmentSession, sessionHasScope } from "../../state/session";
 import { connectionAtomRuntime } from "../../connection/runtime";
@@ -125,6 +126,7 @@ const voiceConnections = (capable: (capabilities: ExecutionEnvironmentCapabiliti
         environment?.connection.phase !== "connected" ||
         !environment.serverConfig ||
         !capable(environment.serverConfig.environment.capabilities) ||
+        !get(launchFreshAtom) ||
         !sessionHasScope(
           get(environmentSession.sessionStateAtom(id)),
           AuthOrchestrationOperateScope,
