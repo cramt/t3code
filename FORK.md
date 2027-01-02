@@ -191,6 +191,14 @@ Checks: `vp test run src/speech/kokoro.test.ts src/environment/ServerEnvironment
 
 Checks: `vp test run src/callMode.test.ts` in `packages/client-runtime`.
 
+### CLIProxyAPI v8 management API
+
+**Intent.** The usage hub client talks to CLIProxyAPI 8.2+, which retired the built-in `/v0/management` routes (they return 404, [router-for-me/CLIProxyAPI#9463](https://github.com/router-for-me/CLIProxyAPI/pull/9463)). Upstream still calls v0, so this is a fork divergence. Drop it when upstream moves to v8; v8-only also means the client no longer works with hubs older than 8.2.
+
+**How it is wired, so it can be rebuilt.** `management()` in `apps/server/src/usage/cliproxyApi.ts` builds `v8/management/<path>`, and the paths moved: `auth-files` → `credentials` (same `{files}` shape), `auth-files/models` → `credentials/models`, `api-call` → `requests/api-call`, `reset-quota` → `routing/cooldown/reset`. That last one is the same handler with the same `{auth_index}` body: after a Codex reset credit is redeemed it clears the hub's routing cooldown so the account serves again at once. The plugin quota routes v8 points at are for plugin-owned quota, which is not what this is.
+
+Checks: `vp test run src/usage` in `apps/server`.
+
 ## Ledger
 
 Every path that differs from `upstream/main`, grouped by feature.
@@ -366,3 +374,10 @@ Every path that differs from `upstream/main`, grouped by feature.
 - `apps/mobile/src/features/threads/ThreadComposer.tsx`: `useComposerCall` and `<ComposerCallControl />` beside the mic
 - `apps/mobile/src/components/ui/AppSymbol.android.tsx`: the `phone` and `phone.down.fill` symbols
 - `apps/web/src/i18n/translations/`, `apps/mobile/src/i18n/translations/`: its strings
+
+### CLIProxyAPI v8 management API
+
+- `apps/server/src/usage/cliproxyApi.ts`: the `v8/management` prefix and moved paths
+- `apps/server/src/usage/cliproxyApi.test.ts`: the v8 paths
+- `apps/server/src/usage/UsageLimitSources.test.ts`: the v8 paths
+- `apps/web/test/fixtures/usage-limits-hub/hub.mjs`: the v8 paths
